@@ -125,9 +125,13 @@ test('light theme: backgrounds are opaque so contrast is what we measured', () =
   for (const v of ['--bg', '--bg-soft', '--bg-card']) assert.doesNotMatch(lightVars[v], /rgba|\/|transparent/);
 });
 
-test('light theme: body text is near-black, not grey (thin serif needs >= 15:1)', () => {
+test('light theme: text is close to black (thin serif needs high contrast)', () => {
+  // body >= 18:1, secondary text and gold accents at WCAG AAA (7:1) or better
+  const minimums = { '--text': 18, '--text-dim': 18, '--text-muted': 12, '--gold': 7, '--gold-bright': 7, '--gold-dim': 7 };
   for (const bg of ['--bg', '--bg-soft', '--bg-card']) {
-    const ratio = contrast(lightVars['--text-dim'], lightVars[bg]);
-    assert.ok(ratio >= 15, `--text-dim on ${bg} is ${ratio.toFixed(2)}:1, needs 15:1`);
+    for (const [fg, min] of Object.entries(minimums)) {
+      const ratio = contrast(lightVars[fg], lightVars[bg]);
+      assert.ok(ratio >= min, `${fg} on ${bg} is ${ratio.toFixed(2)}:1, needs ${min}:1`);
+    }
   }
 });
