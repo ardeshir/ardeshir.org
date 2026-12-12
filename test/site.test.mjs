@@ -75,3 +75,52 @@ test('wrangler attaches apex and www as custom domains', () => {
     assert.match(cfg, new RegExp(`"pattern":\\s*"${host.replace('.', '\\.')}",\\s*"custom_domain":\\s*true`));
   }
 });
+
+// ---- light theme legibility (WCAG contrast, computed from the CSS) ----
+const lightVars = (() => {
+  const block = css.match(/\[data-theme="light"\]\s*{([^}]*)}/)[1];
+  return Object.fromEntries([...block.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+})();
+
+// Relative luminance from #hex or oklch(L% C H).
+function luminance(color) {
+  let r, g, b;
+  const hex = color.match(/^#([0-9a-f]{6})$/i);
+  const ok = color.match(/^oklch\(\s*([\d.]+)%\s+([\d.]+)\s+([\d.]+)\s*\)$/);
+  if (hex) {
+    const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    [r, g, b] = [0, 2, 4].map((i) => lin(parseInt(hex[1].slice(i, i + 2), 16) / 255));
+  } else if (ok) {
+    const L = ok[1] / 100, C = +ok[2], h = (ok[3] * Math.PI) / 180;
+    const a = C * Math.cos(h), bb = C * Math.sin(h);
+    const l_ = (L + 0.3963377774 * a + 0.2158037573 * bb) ** 3;
+    const m_ = (L - 0.1055613458 * a - 0.0638541728 * bb) ** 3;
+    const s_ = (L - 0.0894841775 * a - 1.291485548 * bb) ** 3;
+    r = 4.0767416621 * l_ - 3.3077115913 * m_ + 0.2309699292 * s_;
+    g = -1.2684380046 * l_ + 2.6097574011 * m_ - 0.3413193965 * s_;
+    b = -0.0041960863 * l_ - 0.7034186147 * m_ + 1.707614701 * s_;
+    for (const c of [r, g, b]) assert.ok(c >= -0.002 && c <= 1.002, `${color} is outside sRGB`);
+  } else {
+    throw new Error(`unparseable color ${color}`);
+  }
+  const clamp = (c) => Math.min(1, Math.max(0, c));
+  return 0.2126 * clamp(r) + 0.7152 * clamp(g) + 0.0722 * clamp(b);
+}
+const contrast = (fg, bg) => {
+  const [a, b] = [luminance(fg), luminance(bg)].sort((x, y) => y - x);
+  return (a + 0.05) / (b + 0.05);
+};
+
+test('light theme: every text color meets WCAG contrast on page and card backgrounds', () => {
+  const minimums = { '--text': 7, '--text-dim': 7, '--text-muted': 4.5, '--gold': 4.5, '--gold-bright': 4.5, '--gold-dim': 4.5 };
+  for (const bg of ['--bg', '--bg-soft', '--bg-card']) {
+    for (const [fg, min] of Object.entries(minimums)) {
+      const ratio = contrast(lightVars[fg], lightVars[bg]);
+      assert.ok(ratio >= min, `${fg} on ${bg} is ${ratio.toFixed(2)}:1, needs ${min}:1`);
+    }
+  }
+});
+
+test('light theme: backgrounds are opaque so contrast is what we measured', () => {
+  for (const v of ['--bg', '--bg-soft', '--bg-card']) assert.doesNotMatch(lightVars[v], /rgba|\/|transparent/);
+});

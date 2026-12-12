@@ -1,22 +1,34 @@
 /* ardeshir.org — page styles on top of univrs-design-system.css.
    Background lives on body only (design system); never also on html. */
 
+/* Light mode — neutrals, text and stroke steps from Oxide's RFD light theme
+   (rfd.shared.oxide.computer): surface 1300/1200, content 0/300/500, stroke 900/1000.
+   Accent stays Univrs gold, darkened to Oxide's accent-content lightness (~47%). */
 [data-theme="light"] {
-  --bg: #f6f0e1;
-  --bg-soft: #efe7d2;
-  --bg-card: rgba(255, 251, 240, 0.82);
-  --gold: #8a6a1c;
-  --gold-bright: #6e5312;
-  --gold-dim: #8f7a4a;
-  --gold-dark: #b9a06c;
-  --text: #1d1a12;
-  --text-dim: #3d372a;
-  --text-muted: #6b634f;
-  --border: rgba(138, 106, 28, 0.30);
-  --border-dim: rgba(138, 106, 28, 0.14);
+  --bg: oklch(99.5% 0.0001 260);          /* surface-default  neutral-1300 */
+  --bg-soft: oklch(97.5% 0.0001 260);     /* surface-raise    neutral-1200 */
+  --bg-card: oklch(99.5% 0.0001 260);     /* cards sit on the page, framed by strokes */
+  --text: oklch(16.2% 0.01 260);          /* content-raise    neutral-0    */
+  --text-dim: oklch(31.6% 0.006 260);     /* content-default  neutral-300  */
+  --text-muted: oklch(48.3% 0.0041 260);  /* content-secondary neutral-500 */
+  --gold: oklch(47% 0.1 80);              /* accent content (500 step)     */
+  --gold-bright: oklch(40% 0.075 75);      /* accent, stronger (400 step)   */
+  --gold-dim: oklch(48.3% 0.05 80);       /* labels: neutral-500 lightness, warm tint */
+  --gold-dark: oklch(79% 0.09 85);        /* accent stroke (800 step)      */
+  --border: oklch(90% 0.0001 260);        /* stroke-default   neutral-900  */
+  --border-dim: oklch(92.5% 0.0001 260);  /* stroke-secondary neutral-1000 */
+  --shadow: 0 2px 2px #0000000a, 0 8px 16px -4px #0000000a;
 }
-[data-theme="light"] .vignette { opacity: .35; }
-[data-theme="light"] .grain-overlay { opacity: .25; }
+[data-theme="light"] body { font-weight: 500; }
+[data-theme="light"] .vignette { opacity: .12; }
+[data-theme="light"] .grain-overlay { opacity: .12; }
+[data-theme="light"] .card { box-shadow: var(--shadow); }
+[data-theme="light"] .hero h1 { animation: none; text-shadow: none; }
+[data-theme="light"] .decision,
+[data-theme="light"] .stack__layer--trust,
+[data-theme="light"] th { background: var(--bg-soft); }
+[data-theme="light"] .decision { border-left-color: var(--gold-dark); }
+[data-theme="light"] .stack__layer--trust { border-color: var(--gold-dark); }
 
 #mycelium-canvas {
   position: fixed;
