@@ -124,3 +124,10 @@ test('light theme: every text color meets WCAG contrast on page and card backgro
 test('light theme: backgrounds are opaque so contrast is what we measured', () => {
   for (const v of ['--bg', '--bg-soft', '--bg-card']) assert.doesNotMatch(lightVars[v], /rgba|\/|transparent/);
 });
+
+test('light theme: body text is near-black, not grey (thin serif needs >= 15:1)', () => {
+  for (const bg of ['--bg', '--bg-soft', '--bg-card']) {
+    const ratio = contrast(lightVars['--text-dim'], lightVars[bg]);
+    assert.ok(ratio >= 15, `--text-dim on ${bg} is ${ratio.toFixed(2)}:1, needs 15:1`);
+  }
+});

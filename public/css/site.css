@@ -9,8 +9,8 @@
   --bg-soft: oklch(97.5% 0.0001 260);     /* surface-raise    neutral-1200 */
   --bg-card: oklch(99.5% 0.0001 260);     /* cards sit on the page, framed by strokes */
   --text: oklch(16.2% 0.01 260);          /* content-raise    neutral-0    */
-  --text-dim: oklch(31.6% 0.006 260);     /* content-default  neutral-300  */
-  --text-muted: oklch(48.3% 0.0041 260);  /* content-secondary neutral-500 */
+  --text-dim: oklch(21.6% 0.008 260);     /* body text: neutral-100 (darker than Oxide 300 for the thin serif) */
+  --text-muted: oklch(38.9% 0.005 260);   /* secondary: neutral-400 */
   --gold: oklch(47% 0.1 80);              /* accent content (500 step)     */
   --gold-bright: oklch(40% 0.075 75);      /* accent, stronger (400 step)   */
   --gold-dim: oklch(48.3% 0.05 80);       /* labels: neutral-500 lightness, warm tint */
