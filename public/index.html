@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nexus — Private Agent Infrastructure · ardeshir.org</title>
+  <meta name="description" content="Twelve architecture decisions and a 13-week Phase 1 plan for a private, multi-principal agent operating environment, with a named human operator as its trust and accountability layer.">
+  <link rel="canonical" href="https://ardeshir.org/">
+  <meta property="og:title" content="Nexus — Private Agent Infrastructure">
+  <meta property="og:description" content="The model proposes. The execution layer authorizes. Twelve ADRs and a 13-week Phase 1 plan.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://ardeshir.org/">
+  <meta name="theme-color" content="#080808">
+  <script>
+    // Apply stored/system theme before paint to avoid a flash.
+    (function () {
+      var t = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=Cinzel:wght@400;500;600;700&family=Cinzel+Decorative:wght@400;700&display=swap">
+  <link rel="stylesheet" href="/css/univrs-design-system.css">
+  <link rel="stylesheet" href="/css/site.css">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+</head>
+<body>
+  <canvas id="mycelium-canvas" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="grain-overlay" aria-hidden="true"></div>
+
+  <nav class="nav" aria-label="Sections">
+    <div class="nav__inner">
+      <a href="#top" class="nav__logo"><img src="/assets/sunlion-medallion.webp" alt=""><span>Nexus</span></a>
+      <ul class="nav__links">
+        <li><a href="#summary">Summary</a></li>
+        <li><a href="#adr-001">001 Platform</a></li>
+        <li><a href="#adr-002">002 Isolation</a></li>
+        <li><a href="#adr-003">003 Planes</a></li>
+        <li><a href="#adr-004">004 Models</a></li>
+        <li><a href="#adr-005">005 SDK</a></li>
+        <li><a href="#adr-006">006 Temporal</a></li>
+        <li><a href="#adr-007">007 MCP</a></li>
+        <li><a href="#adr-008">008 Authorization</a></li>
+        <li><a href="#adr-009">009 Memory</a></li>
+        <li><a href="#adr-010">010 GPUs</a></li>
+        <li><a href="#adr-011">011 Cloud</a></li>
+        <li><a href="#adr-012">012 Stack</a></li>
+        <li><a href="#phase-1">Phase 1 plan</a></li>
+      </ul>
+      <button class="theme-toggle" type="button" aria-label="Toggle theme">☀️</button>
+    </div>
+  </nav>
+
+  <main id="top">
+    <header class="hero">
+      <div class="hero__emblem"><img src="/assets/sunlion-medallion.webp" alt="Lion and Sun emblem"></div>
+      <p class="eyebrow">Architecture Decision Records</p>
+      <h1>Nexus private agent infrastructure</h1>
+      <p class="hero__lede">Twelve architecture decisions and a 13-week Phase 1 plan for a private, multi-principal agent operating environment, with a named human operator as its trust and accountability layer.</p>
+      <p class="hero__motto">The model proposes. The execution layer authorizes.</p>
+      <p class="hero__lede">Phase 1 ships on one cloud with a lean stack, read-heavy work and two or three design partners, while keeping the path to the federated target open.</p>
+      <div class="status"><span>Status: Proposed</span><span>Version 0.1</span><span>December 2026</span></div>
+    </header>
+
+    <figure class="stack card" aria-label="Nexus architecture layers">
+      <div class="stack__layer stack__layer--trust"><b>Trust layer</b><span>Principal and senior operator: instruct, review, approve</span></div>
+      <div class="stack__layer"><b>Agent gateway</b><span>Identity, tenant routing, policy enforcement</span></div>
+      <div class="stack__layer"><b>Orchestration</b><span>Agents SDK, Temporal workflows, MCP connectors</span></div>
+      <div class="stack__layer"><b>Governance</b><span>Risk classes, approvals, hash-chained audit, budgets</span></div>
+      <div class="stack__layer"><b>Agent fleet</b><span>Triage, briefings, research, drafting, scheduling</span></div>
+      <div class="stack__layer"><b>Memory</b><span>Five types, gated promotion, provenance</span></div>
+      <div class="stack__layer"><b>Model gateway</b><span>Responses-compatible adapter, tiered routing</span></div>
+      <div class="stack__clouds">
+        <div class="primary">AWS<small>reference</small></div>
+        <div>Hetzner<small>second</small></div>
+        <div>GCP<small>on demand</small></div>
+        <div>Azure<small>on demand</small></div>
+      </div>
+    </figure>
+
+    <!-- ===================== SUMMARY ===================== -->
+    <section class="doc-section" id="summary">
+      <p class="eyebrow">Overview</p>
+      <h2>Summary</h2>
+      <p>We are not building an AI executive assistant. We are building a <strong>private, multi-principal agent operating environment</strong>, with a named human operator as its trust and accountability layer. The service sells discretion, continuity, execution and accountability. The technology exists to make those promises true and provable.</p>
+      <p>One rule governs every decision below: <strong>the model proposes, the execution layer authorizes.</strong> No model output reaches the outside world (an email, a booking, a payment, a calendar change) without passing an explicit, logged authorization step.</p>
+      <p>The long-term target is a federated, multi-cloud Nexus platform. Phase 1 deliberately does far less: one cloud, a lean stack, read-heavy workloads, and two or three design partners. Every Phase 1 choice keeps the path to the target open without paying for it up front.</p>
+
+      <h3>Decisions at a glance</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>ADR</th><th>Decision</th><th>Phase 1 posture</th></tr></thead>
+        <tbody>
+          <tr><td><a href="#adr-001">001</a></td><td>Nexus is the platform; the operator service is its first vertical</td><td>Build once, deploy as a “Principal Operating Environment”</td></tr>
+          <tr><td><a href="#adr-002">002</a></td><td>Three isolation levels, hybrid by default</td><td>Level 2 for data, shared compute</td></tr>
+          <tr><td><a href="#adr-003">003</a></td><td>Control plane and data plane are separate</td><td>Separate from day one, even on one cloud</td></tr>
+          <tr><td><a href="#adr-004">004</a></td><td>Open-weight-first models, premium fallback by opt-in</td><td>Opt-in written into the contract</td></tr>
+          <tr><td><a href="#adr-005">005</a></td><td>Agents SDK on a Responses-compatible adapter</td><td>Conformance suite before any agent</td></tr>
+          <tr><td><a href="#adr-006">006</a></td><td>Temporal for durable workflows</td><td>Day one</td></tr>
+          <tr><td><a href="#adr-007">007</a></td><td>MCP as the connector fabric, approval-shaped tools</td><td>Read tools first, write tools as proposals</td></tr>
+          <tr><td><a href="#adr-008">008</a></td><td>Every consequential action follows one authorization lifecycle</td><td>Policy module in code</td></tr>
+          <tr><td><a href="#adr-009">009</a></td><td>Five memory types with gated promotion</td><td>Episodic and semantic first</td></tr>
+          <tr><td><a href="#adr-010">010</a></td><td>Shared GPU pools; dedicated only when a contract pays for it</td><td>One shared pool</td></tr>
+          <tr><td><a href="#adr-011">011</a></td><td>AWS reference, Hetzner second, GCP and Azure deferred</td><td>AWS only, Hetzner-ready</td></tr>
+          <tr><td><a href="#adr-012">012</a></td><td>Lean Phase 1 stack with explicit triggers for each addition</td><td>Keycloak, Vault, OPA, NATS, A2A deferred</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>Foundational requirements</h3>
+      <ol>
+        <li><strong>Private by default.</strong> Each principal has an isolated identity, memory, data plane and execution context.</li>
+        <li><strong>Model independence.</strong> Models can be replaced without rewriting agents or workflows.</li>
+        <li><strong>Human accountability.</strong> The operator is the approval authority for consequential actions.</li>
+        <li><strong>Distributed resilience.</strong> Cloud providers are infrastructure, not separate products. Losing one must not end the service.</li>
+        <li><strong>Verifiable execution.</strong> Every consequential action has an identity, an authorization, an audit record and recoverable state.</li>
+      </ol>
+    </section>
+
+    <!-- ===================== ADR-001 ===================== -->
+    <section class="doc-section" id="adr-001">
+      <div class="adr__meta"><span class="eyebrow">ADR-001</span><span class="badge">Proposed</span></div>
+      <h2>Nexus is the platform; the operator service is its first vertical</h2>
+      <span class="label">Context</span>
+      <p>Nexus is intended as a general, distributed agent platform. The private operator service for ultra-high-net-worth (UHNW) principals is the first commercial use. There is a risk of either building a one-off service that cannot generalize, or building a general platform that never ships a service.</p>
+      <span class="label">Decision</span>
+      <div class="decision"><p>Nexus is the platform; the service is a <strong>deployment profile</strong> of it called the <em>Principal Operating Environment</em> (POE). A POE is a bundle of: one principal’s data plane, their agent configuration, their connectors, their policy set and their memory. Nexus provides everything shared: the gateway, orchestration runtime, model gateway, governance and observability. Features enter Nexus only when a real POE needs them.</p></div>
+      <span class="label">Alternatives considered</span>
+      <ul>
+        <li><em>Build the service as a standalone application.</em> Fastest start, but every later vertical becomes a rewrite.</li>
+        <li><em>Build Nexus as a general platform first.</em> Clean, but delays learning from real principals by months.</li>
+      </ul>
+      <span class="label">Consequences</span>
+      <p>The service drives the roadmap; the platform absorbs what proves reusable. Each design partner’s request log becomes the specification for the platform. The cost is discipline: shared code must stay free of principal-specific logic, which lives only in configuration and policy.</p>
+    </section>
+
+    <!-- ===================== ADR-002 ===================== -->
+    <section class="doc-section" id="adr-002">
+      <div class="adr__meta"><span class="eyebrow">ADR-002</span><span class="badge">Proposed</span></div>
+      <h2>Deployment and isolation model (three levels)</h2>
+      <span class="label">Context</span>
+      <p>UHNW principals expect that their data is never mixed with anyone else’s, and some will ask for proof. Full physical isolation for every principal is expensive, especially GPUs. The model must offer a credible default and a clear upgrade path.</p>
+      <span class="label">Decision</span>
+      <div class="decision">
+        <p>Three isolation levels, selectable per principal:</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Level</th><th>Name</th><th>What is isolated</th><th>What is shared</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Pooled</td><td>Logical: separate schema, encryption key, namespace and memory store per principal</td><td>Database cluster, compute, GPU pool, control plane</td></tr>
+            <tr><td>2</td><td>Dedicated data plane (default)</td><td>Own database instance, own storage bucket, own KMS key, own connector credentials, own worker processes</td><td>Control plane, GPU inference pool (stateless)</td></tr>
+            <tr><td>3</td><td>Dedicated stack</td><td>Separate cloud account or bare-metal host, own inference, own control-plane instance</td><td>Nothing at runtime; only code and release pipeline</td></tr>
+          </tbody>
+        </table></div>
+        <p>Level 2 is the default for every paying principal. Level 1 is for internal testing and demos. Level 3 is a contract option.</p>
+      </div>
+      <span class="label">Alternatives considered</span>
+      <ul>
+        <li><em>Level 3 for everyone.</em> Strongest story, but cost and operational load scale linearly with principals from day one.</li>
+        <li><em>Level 1 for everyone.</em> Cheapest, but a single access-control bug exposes every principal, and it is hard to explain to a family office’s advisors.</li>
+      </ul>
+      <span class="label">Consequences</span>
+      <p>Inference is the only shared runtime in the default level, so it must be stateless: no prompt caching across principals, no request logging inside the inference tier, and per-request tenant tags verified at the gateway. Moving a principal from Level 2 to Level 3 must be a redeployment, not a migration project, so the data plane is defined entirely in Terraform modules parameterized by principal.</p>
+    </section>
+
+    <!-- ===================== ADR-003 ===================== -->
+    <section class="doc-section" id="adr-003">
+      <div class="adr__meta"><span class="eyebrow">ADR-003</span><span class="badge">Proposed</span></div>
+      <h2>Separate the control plane from the data plane</h2>
+      <span class="label">Context</span>
+      <p>Operators, deployment tooling and monitoring need a global view. Principal data must not flow into that global view.</p>
+      <span class="label">Decision</span>
+      <div class="decision"><ul>
+        <li><strong>Control plane</strong> (one per environment): principal registry, deployment state, policy definitions, release pipeline, operator console, aggregated <em>metadata-only</em> telemetry, and the audit index.</li>
+        <li><strong>Data plane</strong> (one per principal at Level 2 and 3): memory, documents, connector tokens, workflow payloads, agent execution and full-content audit records.</li>
+        <li>The control plane may hold identifiers, timestamps, action types, risk classes and approval decisions. It may not hold message content, documents or memory.</li>
+        <li>Telemetry crossing from data plane to control plane is filtered at the OpenTelemetry collector inside the data plane; content attributes are dropped there, not downstream.</li>
+      </ul></div>
+      <span class="label">Alternatives considered</span>
+      <ul>
+        <li><em>Single shared plane with row-level security.</em> Simpler, but one query bug or one log line can leak content.</li>
+        <li><em>Fully independent stacks with no shared control plane.</em> Maximum isolation, but every upgrade becomes N manual upgrades.</li>
+      </ul>
+      <span class="label">Consequences</span>
+      <p>Two sets of credentials and network boundaries from day one, even in Phase 1. Debugging a principal’s issue means working inside that principal’s data plane, with an audited break-glass role. That friction is intentional and is part of the product’s discretion promise.</p>
+    </section>
+
+    <!-- ===================== ADR-004 ===================== -->
+    <section class="doc-section" id="adr-004">
+      <div class="adr__meta"><span class="eyebrow">ADR-004</span><span class="badge">Proposed</span></div>
+      <h2>Open-weight-first model strategy with opt-in premium fallback</h2>
+      <span class="label">Context</span>
+      <p>Open-weight models now handle triage, classification, extraction, summarization and scheduling well. The weakest area is drafting in a principal’s own voice, where clients notice small quality gaps. Sending principal data to hosted frontier APIs undermines the privacy promise unless the principal has explicitly agreed.</p>
+      <span class="label">Decision</span>
+      <div class="decision">
+        <p>Route each task class to a model tier:</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Tier</th><th>Model class</th><th>Typical tasks</th><th>Where it runs</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Small open-weight</td><td>Classification, routing, extraction, redaction</td><td>Shared GPU pool</td></tr>
+            <tr><td>2</td><td>Mid-size open-weight</td><td>Summaries, briefings, scheduling reasoning</td><td>Shared GPU pool</td></tr>
+            <tr><td>3</td><td>Large open-weight</td><td>Research synthesis, drafting, multi-step planning</td><td>Shared or dedicated GPU pool</td></tr>
+            <tr><td>4</td><td>Hosted premium model</td><td>Voice-sensitive drafting, hard reasoning, on request</td><td>External API with zero-retention terms</td></tr>
+          </tbody>
+        </table></div>
+        <ul>
+          <li>Tier 4 is <strong>off by default</strong>. It is enabled per principal and per task class only through a signed opt-in clause in the service agreement, not just a setting.</li>
+          <li>When Tier 4 is enabled, payloads pass through a Tier 1 redaction step first, and the call is logged as a distinct audit event.</li>
+          <li>Model choice for Tiers 1–3 is decided by evals, not reputation. Candidate families include current open-weight models with reliable tool calling; any model must pass the conformance suite (<a href="#adr-005">ADR-005</a>) and the UHNW eval suite before routing traffic.</li>
+          <li>The <strong>UHNW eval suite</strong> is built in the first month: inbox triage accuracy, extraction precision, draft quality against the principal’s past writing (scored by the operator), refusal and escalation behavior, and prompt-injection resistance.</li>
+        </ul>
+      </div>
+      <span class="label">Alternatives considered</span>
+      <ul>
+        <li><em>Hosted frontier models only.</em> Best raw quality, but breaks the privacy story and creates vendor dependence.</li>
+        <li><em>Open weights only, no fallback.</em> Purest story, but risks losing clients on visible drafting quality.</li>
+      </ul>
+      <span class="label">Consequences</span>
+      <p>The model gateway must support per-principal, per-task routing policy and record which tier served each request. Quality gaps are measured, not argued about. If the eval suite shows Tier 3 is good enough for drafting, Tier 4 usage falls naturally.</p>
+    </section>
+
+    <!-- ===================== ADR-005 ===================== -->
+    <section class="doc-section" id="adr-005">
+      <div class="adr__meta"><span class="eyebrow">ADR-005</span><span class="badge">Proposed</span></div>
+      <h2>OpenAI Agents SDK on a Responses-compatible adapter, gated by a conformance suite</h2>
+      <span class="label">Context</span>
+      <p>OpenAI’s Responses API semantics and the Agents SDK are becoming common conventions for tool calling, structured output and agent loops. Open-weight serving engines such as vLLM expose OpenAI-compatible endpoints, but “compatible” is not “equivalent”: tool-call formats, parallel tool calls, streaming events, structured-output enforcement and reasoning fields vary by engine version and by model.</p>
+      <span class="label">Decision</span>
+      <div class="decision"><ul>
+        <li>Use the <strong>OpenAI Agents SDK</strong> (Python) for agent loops, handoffs, guardrails, sessions and human-in-the-loop hooks.</li>
+        <li>Put a thin <strong>Responses-compatible adapter</strong> inside the model gateway. Agents speak one contract; the adapter normalizes each backend’s quirks (tool-call parsing, JSON-schema enforcement, streaming events).</li>
+        <li>Keep all agent state (sessions, conversations, memory, workflow history) inside Nexus. <strong>No dependency on hosted agent state.</strong></li>
+        <li>Build a <strong>conformance suite before building agents.</strong> It runs against every model and engine combination and checks: single and parallel tool calls, strict JSON-schema output, streaming event order, long-context recall, refusal formatting, and error handling. A model and engine pair that fails is not routable.</li>
+      </ul></div>
+      <span class="label">Alternatives considered</span>
+      <ul>
+        <li><em>Framework-agnostic custom agent loop.</em> Full control, but reinvents tracing, guardrails and handoffs.</li>
+        <li><em>Other agent frameworks (graph-based or role-based).</em> Viable, but further from the OpenAI conventions chosen as the northbound interface.</li>
+        <li><em>Trust the compatibility claims.</em> Fast, but failures appear in production as silent tool-call errors.</li>
+      </ul>
+      <span class="label">Consequences</span>
+      <p>Swapping a model is a gateway configuration change plus a green conformance run. The adapter is owned code that must track engine upgrades; the conformance suite runs in CI on every engine or model change.</p>
+    </section>
+
+    <!-- ===================== ADR-006 ===================== -->
+    <section class="doc-section" id="adr-006">
+      <div class="adr__meta"><span class="eyebrow">ADR-006</span><span class="badge">Proposed</span></div>
+      <h2>Temporal for durable workflows</h2>
+      <span class="label">Context</span>
+      <p>Executive work is long-running: a follow-up due in nine days, an approval that waits overnight, a booking that needs three retries. Agent loops alone are not durable; a process restart loses the state.</p>
+      <span class="label">Decision</span>
+      <div class="decision">
+        <p>Use <strong>Temporal</strong> for anything that outlives one request: approvals, follow-ups, scheduled briefings, multi-step bookings, retries with backoff. Agents run as Temporal activities; human approval is a Temporal signal. Workflow payloads are encrypted with a per-principal key through a Temporal payload codec, so the Temporal server only sees ciphertext.</p>
+        <p>Phase 1 runs a self-hosted Temporal server on Postgres. A managed Temporal service is an acceptable fallback if operations load becomes a problem, because payload encryption keeps content under Nexus keys either way.</p>
+      </div>
+      <span class="label">Alternatives considered</span>
+      <ul>
+        <li><em>Cron plus database flags.</em> Simple at first, brittle after the tenth workflow type.</li>
+        <li><em>Queue-based choreography (for example NATS or SQS).</em> Good for events, poor for long waits with human steps.</li>
+        <li><em>Cloud-native step functions.</em> Ties workflows to one cloud, contrary to <a href="#adr-011">ADR-011</a>.</li>
+      </ul>
+      <span class="label">Consequences</span>
+      <p>Workflow code must be deterministic, which shapes how agent calls are wrapped. In return, every consequential action has replayable history, which directly serves the verifiable-execution requirement.</p>
+    </section>
+
+    <!-- ===================== ADR-007 ===================== -->
+    <section class="doc-section" id="adr-007">
+      <div class="adr__meta"><span class="eyebrow">ADR-007</span><span class="badge">Proposed</span></div>
+      <h2>MCP as the connector fabric, with approval-shaped tools</h2>
+      <span class="label">Context</span>
+      <p>Agents need email, calendar, contacts, documents, travel and private services. Each integration is a security boundary. The Model Context Protocol (MCP) gives one standard interface for tools.</p>
+      <span class="label">Decision</span>
+      <div class="decision"><ul>
+        <li>Every connector is an <strong>MCP server</strong> running inside the principal’s data plane, holding that principal’s credentials only.</li>
+        <li><strong>Read tools</strong> (search mail, list events, fetch document) execute directly, within scope limits.</li>
+        <li><strong>Write tools are approval-shaped.</strong> They never perform the action. They return a <em>proposed action</em>: <code>draft_email</code> not <code>send_email</code>, <code>propose_booking</code> not <code>book</code>. The actual execution happens only through the authorization lifecycle (<a href="#adr-008">ADR-008</a>), by a separate executor that holds write credentials.</li>
+        <li>Tool descriptions and tool outputs are treated as untrusted input. Content fetched from email or the web cannot add tools, change policy or trigger writes.</li>
+      </ul></div>
+      <span class="label">Alternatives considered</span>
+      <ul>
+        <li><em>Direct API integrations inside agent code.</em> Faster for one connector, unmanageable for twenty.</li>
+        <li><em>Third-party integration platforms.</em> Broad coverage, but principal credentials and data leave the data plane.</li>
+      </ul>
+      <span class="label">Consequences</span>
+      <p>Agents structurally cannot send, pay or book on their own; the worst a compromised prompt can do is propose. Connector development is slower because every write path needs a proposal type and an executor. That cost is the product.</p>
+    </section>
+
+    <!-- ===================== ADR-008 ===================== -->
+    <section class="doc-section" id="adr-008">
+      <div class="adr__meta"><span class="eyebrow">ADR-008</span><span class="badge">Proposed</span></div>
+      <h2>The action authorization lifecycle</h2>
+      <span class="label">Context</span>
+      <p>“Human in the loop” must be precise, or it becomes either a rubber stamp or a bottleneck.</p>
+      <span class="label">Decision</span>
+      <div class="decision">
+        <p>Every consequential action follows one lifecycle, implemented as a Temporal workflow:</p>
+        <ol>
+          <li><strong>Propose.</strong> An agent emits a typed proposal (action, target, payload, rationale, sources).</li>
+          <li><strong>Classify.</strong> The policy module assigns a risk class.</li>
+          <li><strong>Check policy.</strong> Hard rules apply first (blocked recipients, spending caps, quiet hours, never-contact lists).</li>
+          <li><strong>Approve.</strong> The operator approves, edits or rejects according to the risk class. Some classes also require the principal.</li>
+          <li><strong>Execute.</strong> A separate executor performs the action with an idempotency key.</li>
+          <li><strong>Verify.</strong> The result is checked (message sent, booking confirmed) and reconciled.</li>
+          <li><strong>Record.</strong> An append-only, hash-chained audit entry links proposal, approver, policy version, model tier and result.</li>
+        </ol>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Risk class</th><th>Examples</th><th>Approval</th></tr></thead>
+          <tbody>
+            <tr><td>R0 Internal</td><td>Summaries, notes, memory candidates</td><td>None; logged</td></tr>
+            <tr><td>R1 Reversible, private</td><td>Calendar holds, internal reminders</td><td>Operator, may be batched</td></tr>
+            <tr><td>R2 Outbound</td><td>Emails, messages, booking requests</td><td>Operator, per item</td></tr>
+            <tr><td>R3 Financial or irreversible</td><td>Payments, contract signatures, cancellations with penalties</td><td>Operator and principal; never automated</td></tr>
+          </tbody>
+        </table></div>
+        <p>The service performs operational tasks only. It does not give investment, legal or tax advice, and R3 actions are prepared for a human to execute where possible.</p>
+      </div>
+      <span class="label">Alternatives considered</span>
+      <ul>
+        <li><em>Approve everything.</em> Safe, but the operator drowns and the value disappears.</li>
+        <li><em>Approve nothing below a confidence threshold.</em> Model confidence is not calibrated enough to bet a principal’s reputation on.</li>
+      </ul>
+      <span class="label">Consequences</span>
+      <p>The policy module is the most important code in the system and gets the most tests. Batching R1 approvals and pre-approved templates for routine R2 messages are how throughput grows without lowering the bar. A global and per-principal <strong>kill switch</strong> halts all execution while leaving reads working.</p>
+    </section>
+
+    <!-- ===================== ADR-009 ===================== -->
+    <section class="doc-section" id="adr-009">
+      <div class="adr__meta"><span class="eyebrow">ADR-009</span><span class="badge">Proposed</span></div>
+      <h2>Memory types and promotion gating</h2>
+      <span class="label">Context</span>
+      <p>Continuity is a core promise: the system must remember preferences, people and history. Unchecked memory is also the fastest way to store something false, sensitive or injected.</p>
+      <span class="label">Decision</span>
+      <div class="decision">
+        <p>Five memory types, all stored in the principal’s data plane (Postgres with pgvector):</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Type</th><th>Holds</th><th>Lifetime</th></tr></thead>
+          <tbody>
+            <tr><td>Working</td><td>Current task context</td><td>Ends with the workflow</td></tr>
+            <tr><td>Episodic</td><td>What happened: requests, actions, outcomes</td><td>Retained by policy, searchable</td></tr>
+            <tr><td>Semantic</td><td>Durable facts and preferences (“prefers aisle seats”, “assistant at the family office is…”)</td><td>Until revised or forgotten</td></tr>
+            <tr><td>Procedural</td><td>Playbooks: how this principal wants things done</td><td>Versioned, operator-edited</td></tr>
+            <tr><td>Documents</td><td>Source files with provenance</td><td>Per retention policy</td></tr>
+          </tbody>
+        </table></div>
+        <p><strong>Promotion gating.</strong> Nothing enters semantic or procedural memory directly from a model.</p>
+        <ul>
+          <li>Agents write <em>candidate</em> memories with source links and a confidence score.</li>
+          <li>Low-sensitivity candidates with a trusted source (the principal’s own words) are promoted automatically after a delay and can be reverted.</li>
+          <li>Sensitive categories (health, family, finances, security details, third parties) always require operator review.</li>
+          <li>Candidates sourced from inbound external content (emails, web pages) are never auto-promoted.</li>
+          <li>Every memory keeps provenance, and the principal can request a full export or deletion.</li>
+        </ul>
+      </div>
+      <span class="label">Alternatives considered</span>
+      <ul>
+        <li><em>Store everything; let retrieval sort it out.</em> Accumulates errors and injected instructions.</li>
+        <li><em>Manual memory only.</em> Safe, but defeats the continuity promise.</li>
+      </ul>
+      <span class="label">Consequences</span>
+      <p>A review queue for memory alongside the action queue. Memory quality becomes measurable (promotion rate, reversions), and the principal’s “forget this” right is a straightforward delete, not an archaeology project.</p>
+    </section>
+
+    <!-- ===================== ADR-010 ===================== -->
+    <section class="doc-section" id="adr-010">
+      <div class="adr__meta"><span class="eyebrow">ADR-010</span><span class="badge">Proposed</span></div>
+      <h2>Shared GPU pools by default, dedicated pools by contract</h2>
+      <span class="label">Context</span>
+      <p>One dedicated data-center GPU costs on the order of $1.5k–2.5k per month. A per-principal GPU at the default isolation level would dominate unit economics, and most principals generate bursty, light load.</p>
+      <span class="label">Decision</span>
+      <div class="decision"><ul>
+        <li><strong>Shared inference pool</strong> for Levels 1 and 2. Stateless serving, no cross-request prompt caching between principals, no content logging in the inference tier, per-request tenant tags.</li>
+        <li><strong>Dedicated pool</strong> only for Level 3 or when a contract explicitly pays for it.</li>
+        <li>Autoscaling within the shared pool; queue priority by risk class and operator-facing latency.</li>
+        <li>Track GPU cost per principal from day one through gateway metering, so the decision to dedicate is based on data.</li>
+      </ul></div>
+      <span class="label">Alternatives considered</span>
+      <ul>
+        <li><em>Dedicated GPU per principal.</em> Clean isolation story, but uneconomic at small scale.</li>
+        <li><em>Hosted inference providers for open-weight models.</em> Cheap and elastic, but data leaves Nexus infrastructure; acceptable only under the same opt-in rules as Tier 4.</li>
+      </ul>
+      <span class="label">Consequences</span>
+      <p>The isolation story at Level 2 rests on stateless inference, which must be configured and tested (cache isolation, log suppression). Capacity planning is a shared-pool problem, simpler than N small pools.</p>
+    </section>
+
+    <!-- ===================== ADR-011 ===================== -->
+    <section class="doc-section" id="adr-011">
+      <div class="adr__meta"><span class="eyebrow">ADR-011</span><span class="badge">Proposed</span></div>
+      <h2>First cloud is AWS, Hetzner second, GCP and Azure deferred</h2>
+      <span class="label">Context</span>
+      <p>The long-term design is federated across AWS, GCP, Azure and Hetzner, each with a defined role. Running four clouds in Phase 1 multiplies operational work without serving any principal.</p>
+      <span class="label">Decision</span>
+      <div class="decision"><ul>
+        <li><strong>AWS is the reference deployment</strong> for Phase 1, provisioned entirely with Terraform.</li>
+        <li><strong>Hetzner is the planned second target</strong> (cost-efficient dedicated compute and GPUs). Phase 1 avoids AWS-only services in the data path so the same modules can target Hetzner: containers, Postgres, Temporal, vLLM and object storage with an S3-compatible API.</li>
+        <li><strong>GCP and Azure wait</strong> until a principal requires one. A Microsoft 365-heavy family office is the most likely trigger for Azure.</li>
+        <li>AWS-managed services are acceptable at the edges (KMS, Secrets Manager, load balancers) behind small interfaces that can be swapped.</li>
+      </ul></div>
+      <span class="label">Alternatives considered</span>
+      <ul>
+        <li><em>Multi-cloud from day one.</em> Matches the vision, but quadruples the operational surface before revenue.</li>
+        <li><em>Hetzner first.</em> Lowest cost, but thinner managed services and weaker compliance paperwork for early clients.</li>
+      </ul>
+      <span class="label">Consequences</span>
+      <p>The “survive the loss of a provider” requirement is met in Phase 1 by tested backups and a documented restore to a second target, not by live multi-cloud. A restore drill to Hetzner is a Phase 2 entry criterion.</p>
+    </section>
+
+    <!-- ===================== ADR-012 ===================== -->
+    <section class="doc-section" id="adr-012">
+      <div class="adr__meta"><span class="eyebrow">ADR-012</span><span class="badge">Proposed</span></div>
+      <h2>Lean Phase 1 stack with explicit triggers for additions</h2>
+      <span class="label">Context</span>
+      <p>The full target stack (Kubernetes, Temporal, Keycloak, Vault, OPA, NATS, LiteLLM, A2A) is too much for a very small team to run while serving the first principals. None of it is what a principal pays for.</p>
+      <span class="label">Decision</span>
+      <div class="decision">
+        <h4>Day one</h4>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Component</th><th>Role</th></tr></thead>
+          <tbody>
+            <tr><td>OpenAI Agents SDK</td><td>Agent loops, handoffs, guardrails</td></tr>
+            <tr><td>FastAPI</td><td>Agent gateway, operator console API</td></tr>
+            <tr><td>vLLM</td><td>Open-weight inference</td></tr>
+            <tr><td>Responses adapter (owned)</td><td>Model gateway contract; LiteLLM optional behind it</td></tr>
+            <tr><td>Postgres + pgvector</td><td>Data plane store, memory, audit</td></tr>
+            <tr><td>Temporal</td><td>Durable workflows and approvals</td></tr>
+            <tr><td>MCP servers</td><td>Connectors</td></tr>
+            <tr><td>OpenTelemetry</td><td>Traces, metrics, filtered at the data plane</td></tr>
+            <tr><td>Policy module in code</td><td>Risk classes, hard rules, tested like core logic</td></tr>
+            <tr><td>Cloud KMS and secrets manager</td><td>Keys and connector credentials</td></tr>
+            <tr><td>Terraform + containers</td><td>Infrastructure as code, portable runtime</td></tr>
+          </tbody>
+        </table></div>
+        <h4>Add when a real need forces it</h4>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Component</th><th>Trigger</th></tr></thead>
+          <tbody>
+            <tr><td>Keycloak (or similar IdP)</td><td>More than one operator, or a principal’s staff need logins</td></tr>
+            <tr><td>Vault</td><td>Second cloud target, or dynamic credentials required</td></tr>
+            <tr><td>OPA</td><td>Policy rules outgrow code, or a client wants auditable policy-as-data</td></tr>
+            <tr><td>NATS</td><td>Event fan-out across services beyond what Temporal signals handle</td></tr>
+            <tr><td>Kubernetes</td><td>Second cluster, or Hetzner target goes live</td></tr>
+          </tbody>
+        </table></div>
+        <h4>Leave out until federation</h4>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Component</th><th>Trigger</th></tr></thead>
+          <tbody>
+            <tr><td>A2A</td><td>Agents must talk to agents operated by other organizations</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+      <span class="label">Alternatives considered</span>
+      <ul>
+        <li><em>Full target stack immediately.</em> Matches the architecture diagram, but the operations load lands before the first client.</li>
+        <li><em>Even leaner (no Temporal).</em> Saves one system, but approvals and follow-ups are the core product and need durability from the start.</li>
+      </ul>
+      <span class="label">Consequences</span>
+      <p>Each deferred component has a written trigger, so adding it is a decision, not drift. Interfaces are kept narrow (policy check, secret fetch, identity lookup) so the later swap to Vault, OPA or Keycloak replaces an implementation, not a design.</p>
+    </section>
+
+    <!-- ===================== PHASE 1 ===================== -->
+    <div class="part-title">
+      <p class="eyebrow">About 13 weeks</p>
+      <h2>Phase 1 build plan</h2>
+    </div>
+
+    <section class="doc-section" id="phase-1">
+      <p><strong>Goal:</strong> a working reference deployment on AWS serving two or three design partners with read-heavy work (briefings, triage, research, drafts that wait for approval), with every request logged and classified.</p>
+
+      <h3>Workstreams and milestones</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Weeks</th><th>Milestone</th><th>Deliverables</th></tr></thead>
+        <tbody>
+          <tr><td>1–2</td><td>Foundations</td><td>Terraform modules for control plane and a Level 2 data plane; Postgres + pgvector; KMS keys per principal; OTel collector with content filtering; audit log schema (hash-chained)</td></tr>
+          <tr><td>3–4</td><td>Model layer</td><td>vLLM on one shared GPU pool; Responses-compatible adapter; <strong>conformance suite</strong> green for the first model; UHNW eval suite v0; tier routing config</td></tr>
+          <tr><td>5–6</td><td>Orchestration and approvals</td><td>Agents SDK agents: triage, briefing, research, drafting, scheduling; Temporal workflows for daily briefing, inbound triage, follow-up tracking; approval workflow (<a href="#adr-008">ADR-008</a>) with operator console</td></tr>
+          <tr><td>7–8</td><td>Connectors and memory</td><td>MCP servers for email, calendar, contacts and documents (read first, approval-shaped writes); episodic and semantic memory with promotion queue</td></tr>
+          <tr><td>9–10</td><td>Hardening</td><td>Policy module with R0–R3 and hard rules; kill switch; prompt-injection red team using hostile inbound email; isolation tests between two test principals; backup and restore drill</td></tr>
+          <tr><td>11–13</td><td>Design partners</td><td>Onboard two or three principals at Level 2; run read-heavy; request taxonomy and weekly review of every request type; eval suite extended with real (consented, anonymized) cases</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>Phase 1 exit criteria</h3>
+      <ul>
+        <li>Two or more principals live, with no cross-principal data access in isolation tests.</li>
+        <li>100% of outbound actions passed through the authorization lifecycle, with audit entries that verify.</li>
+        <li>Conformance suite and eval suite running in CI; model swap demonstrated once.</li>
+        <li>Restore of a principal data plane from backup completed within a documented time.</li>
+        <li>A request log large enough to rank the next twenty workflows by frequency and value.</li>
+      </ul>
+
+      <h3>Key risks and mitigations</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Risk</th><th>Mitigation</th></tr></thead>
+        <tbody>
+          <tr><td>Drafting quality from open weights falls short</td><td>Eval suite in month one; Tier 4 opt-in in the contract; operator edits feed style examples</td></tr>
+          <tr><td>“OpenAI-compatible” behavior differs per model</td><td>Conformance suite gates every model and engine change</td></tr>
+          <tr><td>Prompt injection through inbound content</td><td>Approval-shaped tools, no auto-promotion from external content, red-team in weeks 9–10</td></tr>
+          <tr><td>Operator becomes a bottleneck</td><td>Batch R1 approvals, templates for routine R2, measure approval latency</td></tr>
+          <tr><td>Operator is a single point of failure</td><td>Documented runbooks and a trained backup before scaling beyond about four principals</td></tr>
+          <tr><td>GPU cost outruns usage</td><td>Shared pool, per-principal metering, dedicate only by contract</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>Phase 2 preview</h3>
+      <p>Hetzner as second target with a tested restore; Keycloak when a second operator joins; OPA if policy outgrows code; first Level 3 deployment if a contract asks for it; ranked workflow backlog from the Phase 1 request log.</p>
+    </section>
+  </main>
+
+  <footer>
+    <img src="/assets/sunlion-medallion.webp" alt="">
+    Nexus · Architecture Decision Records · Proposed, December 2026<br>
+    ardeshir.org
+  </footer>
+
+  <script src="/js/main.js" defer></script>
+</body>
+</html>

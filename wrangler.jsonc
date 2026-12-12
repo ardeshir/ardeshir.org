@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "ardeshir-org",
+  "compatibility_date": "2026-12-01",
+  // www is attached so it resolves; a Cloudflare Redirect Rule (runs before Workers) 301s it to the apex.
+  "routes": [
+    { "pattern": "ardeshir.org", "custom_domain": true },
+    { "pattern": "www.ardeshir.org", "custom_domain": true }
+  ],
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "404-page"
+  }
+}

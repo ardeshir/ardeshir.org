@@ -1,0 +1,10 @@
+{
+  "name": "ardeshir-org",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "dev": "npx wrangler@latest dev",
+    "deploy": "npm test && npx wrangler@latest deploy"
+  }
+}
