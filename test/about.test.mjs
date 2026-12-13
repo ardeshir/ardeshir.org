@@ -28,6 +28,10 @@ test('about uses ardeshir.org nav linking home, and home links to /about', () =>
   assert.match(index, /<a href="\/about">About<\/a>/);
 });
 
+test('about nav logo reads "Nexus", same as the home page', () => {
+  assert.match(about, /class="nav__logo"><img [^>]*><span>Nexus<\/span><\/a>/);
+});
+
 test('negative oracle: no relative local refs (they break when served at /about)', () => {
   for (const [, ref] of about.matchAll(/(?:href|src)="([^"#]+)"/g)) {
     assert.match(ref, /^(\/|https:\/\/)/, `relative ref ${ref}`);
