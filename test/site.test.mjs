@@ -27,7 +27,9 @@ test('every in-page link resolves to an element', () => {
 test('every local asset referenced exists', () => {
   for (const [, ref] of html.matchAll(/(?:href|src)="(\/[^"#?]*)"/g)) {
     if (ref === '/') continue;
-    assert.ok(existsSync(join(pub, ref)), `missing asset ${ref}`);
+    // Workers static assets serve extensionless paths from <path>.html (/about -> about.html).
+    const file = /\.[a-z0-9]+$/i.test(ref) ? ref : `${ref}.html`;
+    assert.ok(existsSync(join(pub, file)), `missing asset ${ref}`);
   }
 });
 
