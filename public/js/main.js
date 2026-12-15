@@ -20,17 +20,25 @@
     if (!localStorage.getItem('theme')) setTheme(e.matches ? 'dark' : 'light', false);
   });
 
-  // Highlight the nav link of the section in view.
-  const links = new Map([...document.querySelectorAll('.nav__links a')].map((a) => [a.hash.slice(1), a]));
+  // Decisions menu (<details>): close on Escape, outside click, or after picking a decision.
+  const menu = document.querySelector('.nav__menu');
+  if (menu) {
+    menu.addEventListener('click', (e) => { if (e.target.closest('a')) menu.open = false; });
+    document.addEventListener('click', (e) => { if (!menu.contains(e.target)) menu.open = false; });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); }
+    });
+  }
+
+  // Highlight the nav entry of the section in view (an ADR lights up the Decisions menu).
+  const links = new Map([...document.querySelectorAll('.nav__links a[href^="#"]')].map((a) => [a.hash.slice(1), a]));
   const spy = new IntersectionObserver((entries) => {
     entries.forEach((e) => {
       if (!e.isIntersecting) return;
       links.forEach((a) => a.classList.remove('active'));
       const a = links.get(e.target.id);
-      if (a) {
-        a.classList.add('active');
-        a.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-      }
+      if (a) a.classList.add('active');
+      menu?.classList.toggle('active', !!a && menu.contains(a));
     });
   }, { rootMargin: '-40% 0px -55% 0px' });
   links.forEach((_, id) => { const el = document.getElementById(id); if (el) spy.observe(el); });
