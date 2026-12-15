@@ -70,14 +70,13 @@
 .nav__logo img { width: 34px; height: 34px; object-fit: contain; }
 .nav__links {
   display: flex;
+  align-items: center;
   gap: .2rem;
   list-style: none;
   margin-left: auto;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
-.nav__links::-webkit-scrollbar { display: none; }
-.nav__links a {
+.nav__links a,
+.nav__menu summary {
   display: block;
   padding: .3rem .55rem;
   font-family: var(--label);
@@ -89,7 +88,34 @@
   border-radius: 6px;
 }
 .nav__links a:hover,
-.nav__links a.active { color: var(--gold); background: var(--border-dim); }
+.nav__links a.active,
+.nav__menu summary:hover,
+.nav__menu[open] summary,
+.nav__menu.active summary { color: var(--gold); background: var(--border-dim); }
+
+/* Decisions menu: the twelve ADRs in a dropdown (native <details>, works without JS). */
+.nav__menu { position: relative; }
+.nav__menu summary { cursor: pointer; list-style: none; user-select: none; }
+.nav__menu summary::-webkit-details-marker { display: none; }
+.nav__menu summary::after { content: " \25BE"; font-size: .8em; }
+.nav__menu[open] summary::after { content: " \25B4"; }
+.nav__menu-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + .6rem);
+  width: min(17rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 6rem);
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: .4rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+}
+.nav__menu-list a { padding: .5rem .7rem; }
+.nav__num { color: var(--gold-dim); margin-right: .35rem; }
 .theme-toggle {
   background: none;
   border: 1px solid var(--border);
@@ -273,9 +299,21 @@ footer img { width: 40px; height: 40px; display: block; margin: 0 auto .8rem; op
 
 @media (max-width: 720px) {
   .nav__logo span { display: none; }
+  .nav__inner { padding: .6rem 1rem; gap: .5rem; }
+  .nav__links { gap: 0; }
+  .nav__links a, .nav__menu summary { padding: .3rem .4rem; letter-spacing: .05em; }
+  .nav__menu-list { position: fixed; left: 1rem; right: 1rem; top: 3.6rem; width: auto; }
   .stack__layer { grid-template-columns: 1fr; gap: .1rem; }
   .stack__clouds { grid-template-columns: repeat(2, 1fr); }
   body { font-size: 17px; }
+}
+
+@media (max-width: 420px) {
+  .nav__inner { padding: .55rem .6rem; gap: .3rem; }
+  .nav__logo img { width: 28px; height: 28px; }
+  .nav__links a, .nav__menu summary { padding: .3rem .3rem; font-size: .64rem; letter-spacing: .02em; }
+  .theme-toggle { width: 30px; height: 30px; }
+  .nav__menu-list { left: .6rem; right: .6rem; top: 3.2rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
