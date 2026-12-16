@@ -35,10 +35,15 @@ def main(path: str) -> int:
         if not t.get("acceptance"):
             errors.append(f"{t['id']}: no acceptance checks")
 
-    # Every milestone except P0 ends in a GATE task.
-    for m in milestones[1:]:
-        if f"{m}.GATE" not in known:
-            errors.append(f"milestone {m} has no {m}.GATE task")
+    # Every milestone has at least one gate task (id ending in GATE).
+    for m in milestones:
+        if not any(t["milestone"] == m and t["id"].endswith("GATE") for t in tasks):
+            errors.append(f"milestone {m} has no gate task")
+
+    # Trigger-gated milestones must state their trigger.
+    for m in plan["milestones"]:
+        if m.get("track") == "hardening" and m["id"] == "H5" and not m.get("trigger"):
+            errors.append("H5 must state its trigger")
 
     # Cycle check (DFS).
     deps = {t["id"]: t.get("depends_on", []) for t in tasks}

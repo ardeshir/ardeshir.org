@@ -1,60 +1,60 @@
-# Nexus POE · Phase 1 implementation plan
+# Nexus POE · implementation plan (v2)
 
 The site in `public/` publishes the twelve Nexus ADRs and the Phase 1 plan. Those
 documents are design input. This folder turns them into work that Claude Code
 can execute.
 
-- [`nexus-poe.instructions.yaml`](nexus-poe.instructions.yaml) is the plan: 8
-  milestones and 47 tasks. Each task names its owner role, the ADRs it implements,
-  its dependencies, the files it produces and the shell commands that prove it is done.
-- [`tools/validate_plan.py`](tools/validate_plan.py) checks the task graph
-  (ids, dependencies, agents, milestone gates, no cycles).
+- [`nexus-poe.instructions.yaml`](nexus-poe.instructions.yaml) is the plan: 4
+  tracks, 15 milestones and 71 tasks. Each task names its owner, the ADRs it
+  implements, its dependencies, the files it produces, and the shell commands
+  that prove it is done.
+- [`cloud-cost-comparison.md`](cloud-cost-comparison.md) compares AWS and Azure
+  costs for the demo slice. It picks the reference cloud.
+- [`tools/validate_plan.py`](tools/validate_plan.py) checks the task graph:
+  ids, dependencies, agents, gates, the H5 trigger, and cycles.
 
 Nothing in this folder is served by the Worker. Only `public/` is deployed.
 
-## Milestones
+## What changed in v2
 
-| Id | Milestone | Weeks | Gate (summary) |
-| --- | --- | --- | --- |
-| P0 | Bootstrap | 0 | Repo, CI, compose stack, synthetic principals |
-| M1 | Foundations | 1–2 | Control plane + two Level 2 data planes, audit chain, telemetry filter |
-| M2 | Model layer | 3–4 | vLLM pool, Responses adapter, conformance suite green, evals v0 |
-| M3 | Orchestration and approvals | 5–6 | Email reply goes propose → approve → execute → verify → audit |
-| M4 | Connectors and memory | 7–8 | Mail, calendar, contacts, docs MCP servers; gated memory |
-| M5 | Client portal | 7–10 | Principal signs in, configures and confirms their EA agent |
-| M6 | Hardening | 9–10 | Red team, isolation, kill switch, restore drill |
-| M7 | Design partner readiness | 11–13 | Phase 1 exit criteria checked with evidence |
+v1 spent 13 weeks building before anyone saw it. v2 keeps the architecture and
+the gate discipline, and changes the order so selling starts after about a
+month of evenings.
 
-M5 is new compared with the published plan. A principal logging in is the
-trigger ADR-012 names for adding an identity provider, so M5.1 writes ADR-013
-(Keycloak, proposed) before building the portal.
+| Track | Milestones | What it delivers |
+| --- | --- | --- |
+| Decisions | DEC | Entity/repo, reference cloud (by cost), cost caps. Model strategy may stay open until real data. |
+| Demo | P0 → M1 → M2L → M3 → M5T → DEMO | Approvals end to end on synthetic principals, a hosted model behind LiteLLM, and a thin portal: passkey sign-in, the agent charter, and the approval inbox. Ends with a demo script and a recorded walkthrough, and outreach starts. |
+| Business (founder) | B | Attorney review, target list and pilot offer, contract template, insurance, backup operator. One gate before outreach and one before real data. |
+| Hardening | H1–H6, REAL | Connectors for partners' actual stacks, memory, hardening, the full portal, open-weight inference (only when its trigger fires), and the Phase 1 exit. **No real principal data until H3 and the business real-data gate both pass.** |
+
+Other rules in v2:
+
+- **Cost caps.** Each environment has a monthly cap until the first paying
+  contract. At 100% of the cap, request-driven services scale to zero and
+  deployments are blocked. GPU instance types are denied until H5.
+- **Open-weight models by trigger only.** vLLM and GPUs arrive when one of
+  three things happens: a paying principal's data policy requires it, the
+  model-strategy decision says open-weight-first, or hosted spend exceeds the
+  cost of one GPU node for two months in a row.
+- **Reference cloud by cost.** It is about $255–263/month on either cloud at
+  list prices. Azure's self-funded startup credits make it cheaper in year one.
+  Without them, AWS is cheaper. DEC.3 applies for the credits and records the
+  result. An Azure choice amends ADR-011.
+- **Open decisions stay open.** Where the service lives (Nexus-native or a
+  separate entity) and open-weight-first vs hosted-first are recorded as
+  founder decisions, not assumed. `config.target_repo` is a placeholder.
+- **Confidentiality.** This repo is public. Business-track documents live only
+  in the private implementation repo.
 
 ## Running it
-
-The code lives in a separate repository (`config.target_repo`, default
-`univrs/nexus-poe`), created by task P0.1.
 
 ```bash
 python3 implementation/tools/validate_plan.py implementation/nexus-poe.instructions.yaml
 
-# Claude Code, one milestone at a time
 claude "Read implementation/nexus-poe.instructions.yaml in the ardeshir.org repo. \
-Execute milestone P0 in dependency order, following execution_rules. \
-Stop at the milestone gate and write the gate report."
-
-# or claude-flow, matching the other Univrs task files
-claude-flow swarm start --task implementation/nexus-poe.instructions.yaml
+Execute the demo track in dependency order, following execution_rules. \
+Stop at each gate and write the gate report."
 ```
 
-Every milestone ends in a `*.GATE` task that writes `docs/gates/<id>.md` and
-stops for a human go-ahead.
-
-## Decisions worth a second look before P0
-
-- **Runtime.** The plan follows ADR-012: ECS on Fargate plus one GPU instance
-  group in Phase 1, Kubernetes deferred. Switch `config.runtime` if Nexus should
-  run on Kubernetes from day one.
-- **Region.** `us-east-1` is a placeholder. Some principals will require an EU region.
-- **Target repo name.** `univrs/nexus-poe` is a placeholder.
-- **Out of scope here:** the marketing front-door rebuild of this site, billing,
-  and the Phase 2 additions (Hetzner, Vault, OPA, NATS, Kubernetes, A2A).
+Each gate writes `docs/gates/<id>.md` and stops for a human go-ahead.

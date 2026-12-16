@@ -1,53 +1,94 @@
 # ═══════════════════════════════════════════════════════════════════════════════
-# Nexus · Principal Operating Environment (POE) — Phase 1 implementation
-# Claude Code execution plan
+# Nexus · Principal Operating Environment (POE) — implementation plan v2
+# Claude Code execution plan, re-sequenced around selling
 #
 # Source of truth for WHAT and WHY: the twelve ADRs + Phase 1 plan published at
-# ardeshir.org (public/index.html in this repo; markdown source in
-# implementation/adr/ once task P0.2 has run).
-# This file is the HOW: tasks, order, owners, files, and the checks that prove
-# each task is done.
+# ardeshir.org (public/index.html in this repo). This file is the HOW: tasks,
+# order, owners, files, and the checks that prove each task is done.
+#
+# v2 changes (2026-12-16), after review:
+#   - Demo slice first: P0 → M1 → M3 + a thin client portal. Outreach starts at
+#     the demo gate, about a month of evenings in, not week 11.
+#   - Model layer only as deep as the demo needs: hosted model behind a LiteLLM
+#     gateway, synthetic data only. vLLM/GPUs wait for a written trigger (H5).
+#   - Parallel business track, owned by the founder, with the same gate discipline.
+#   - Monthly cost cap per environment until revenue starts.
+#   - Everything else becomes the post-demo hardening roadmap. Hardening (H3) and
+#     the business real-data gate are both required before any real principal data.
+#   - Reference cloud chosen by cost (implementation/cloud-cost-comparison.md):
+#     Azure if the self-funded startup credits are granted, otherwise AWS. An
+#     Azure choice needs an ADR-011 amendment (DEC.3).
+#   - Entity/repo and model strategy are OPEN decisions, not assumed.
 #
 # Run with Claude Code (see implementation/README.md):
-#   claude "Execute implementation/nexus-poe.instructions.yaml from task P0.1. \
-#           Follow execution_rules. Stop at each milestone gate."
-# Or with claude-flow:
-#   claude-flow swarm start --task implementation/nexus-poe.instructions.yaml
+#   claude "Execute implementation/nexus-poe.instructions.yaml, demo track, \
+#           starting at the first task whose dependencies are met. Follow \
+#           execution_rules. Stop at each gate."
 #
-# Validate this file's task graph before running:
+# Validate the task graph:
 #   python3 implementation/tools/validate_plan.py implementation/nexus-poe.instructions.yaml
 # ═══════════════════════════════════════════════════════════════════════════════
 
-name: nexus-poe-phase1
-version: "0.1.0"
+name: nexus-poe
+version: "0.2.0"
 status: proposed
 updated: "2026-12-16"
 
 description: |
   Build Nexus, a private multi-principal agent operating environment, and ship
   its first vertical: an operator-backed executive-assistant service for UHNW
-  principals (8–12 principals per operator, $5–10k/mo). Phase 1 = AWS reference
-  deployment, two or three design partners, read-heavy work, every consequential
-  action authorized, logged and verifiable.
+  principals (8–12 principals per operator, $5–10k/mo).
 
   Prime rule (ADR summary): THE MODEL PROPOSES, THE EXECUTION LAYER AUTHORIZES.
   No model output reaches the outside world without a typed proposal, a policy
   check, a recorded approval, an idempotent executor and a hash-chained audit entry.
 
-  Phase 1 adds one milestone beyond the published plan: M5 Client Portal, the
-  logged-in dashboard where a principal (or their chief of staff) configures and
-  confirms their EA agent. It is the trigger ADR-012 names for adding an IdP.
+  Sequencing principle: the binding risk is time to the first paying principal,
+  not platform completeness. Build the smallest slice a principal can watch work,
+  start conversations, then harden behind revenue. The architecture is unchanged;
+  only the order is.
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# OPEN DECISIONS — owned by the founder, recorded before the tasks that need them
+# ═══════════════════════════════════════════════════════════════════════════════
+
+open_decisions:
+  - id: entity_and_repo
+    question: Does the commercial service live inside the Nexus/Univrs org, or in a separate entity and private repo that licenses Nexus?
+    options: [nexus-native, separate-entity]
+    status: open
+    decided_in: DEC.1
+    informed_by: B.1
+    note: config.target_repo is a placeholder until this is decided. v1 assumed univrs/nexus-poe; v2 does not.
+  - id: model_strategy
+    question: Open-weight-first (ADR-004 as written), or hosted-first with open weights added by trigger?
+    options: [open-weight-first, hosted-first-with-trigger]
+    status: open
+    decided_in: REAL.GATE
+    note: |
+      The demo slice uses a hosted model on synthetic data either way, so this is
+      not on the demo's critical path. It must be recorded as an ADR before any
+      real principal data is processed.
+  - id: reference_cloud
+    question: Which cloud is the reference deployment?
+    options: [azure, aws]
+    status: decided-by-cost-check-pending-credits
+    decided_in: DEC.3
+    note: |
+      Cost check (implementation/cloud-cost-comparison.md): at list prices the
+      demo environment costs about the same on both (~$255–263/month). Azure's
+      self-funded startup offer (up to $5,000) makes Azure cheaper in year one;
+      without it AWS is slightly cheaper. Apply first, then pick.
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # CONFIGURATION
 # ═══════════════════════════════════════════════════════════════════════════════
 
 config:
-  # The implementation lives in its own repository, not in this website repo.
-  target_repo: univrs/nexus-poe          # create private if missing (task P0.1)
+  target_repo: TBD-after-DEC.1        # private repo; created by P0.1
   working_directory: ~/repos/nexus-poe
   default_branch: main
-  branch_per_task: "task/{id}"            # one PR per task unless batched in a milestone
+  branch_per_task: "task/{id}"
   models:
     architect: claude-opus-5-5
     implementer: claude-sonnet-5-5
@@ -58,18 +99,49 @@ config:
   languages:
     backend: python 3.12 (uv workspace)
     frontend: typescript (Next.js App Router, pnpm workspace)
-    infra: terraform >= 1.9
+    infra: terraform >= 1.9 (azurerm, or aws on fallback)
+
   cloud:
-    reference: aws          # ADR-011
-    region: us-east-1       # change before first apply; principals may require EU
-    second_target: hetzner  # Phase 2; nothing AWS-only in the data path
+    reference: azure                  # chosen by cost check (implementation/cloud-cost-comparison.md); see DEC.3
+    fallback: aws                     # if the Azure self-funded startup credits are not granted, AWS is cheaper; ADR-011 stays as written
+    region: eastus2                   # placeholder (AWS fallback: us-east-1); EU principals may need swedencentral / eu-central-1
+    second_target: hetzner            # Phase 2; nothing cloud-specific in the data path
+    estimated_demo_env_monthly_usd:   # list prices, before credits; details in cloud-cost-comparison.md
+      azure: 263
+      aws: 255
+    service_map:                      # ADR-011 "managed services only at the edges" rule still applies
+      compute:           {azure: "Container Apps (consumption; request-driven apps scale to zero)", aws: "ECS on Fargate (ARM)"}
+      database:          {azure: "PostgreSQL Flexible Server B1ms + pgvector", aws: "RDS PostgreSQL db.t4g.micro/small + pgvector"}
+      keys_and_secrets:  {azure: "Key Vault per data plane (software keys)", aws: "KMS key + Secrets Manager per data plane"}
+      object_storage:    {azure: "Blob Storage with customer-managed key", aws: "S3 with SSE-KMS"}
+      ingress:           {azure: "Container Apps built-in ingress (Front Door + WAF before real data)", aws: "ALB (+ WAF before real data)"}
+      egress:            {azure: "Container Apps managed outbound", aws: "NAT gateway"}
+      network:           {azure: "VNet, private endpoints", aws: "VPC, private subnets"}
+      workload_identity: {azure: "managed identities", aws: "IAM task roles"}
+      observability:     {azure: "self-hosted Tempo/Jaeger + Log Analytics (5 GB/mo free)", aws: "self-hosted Tempo/Jaeger + CloudWatch Logs"}
+      budgets:           {azure: "Cost Management budgets per resource group", aws: "AWS Budgets + budget actions"}
+      temporal:          {azure: "self-hosted on Container Apps + Postgres", aws: "self-hosted on Fargate + Postgres"}
+    interfaces: Object storage, secrets and keys sit behind nexus_storage / nexus_secrets / nexus_crypto, so the fallback or Hetzner is an implementation swap.
   runtime:
     local: docker compose (deploy/compose)
-    aws_phase1: ECS on Fargate for services, one EC2 GPU instance group for vLLM
-    note: |
-      ADR-012 defers Kubernetes until a second cluster or the Hetzner target.
-      Containers + Terraform modules stay K8s-ready (12-factor, health probes,
-      no host assumptions) so the later move is a deployment change.
+    cloud: managed containers per service_map.compute; Kubernetes deferred per ADR-012
+
+  demo_model:
+    provider: hosted-frontier          # chosen in M2L.1; behind LiteLLM, so swapping is config
+    gateway: LiteLLM proxy behind the owned Responses-compatible adapter
+    data_rule: synthetic data only; zero-retention terms; no real principal content ever
+    credits_note: Microsoft startup credits do not cover third-party models bought through Azure; check which model route the chosen cloud's credits cover before picking.
+
+  cost_caps:                           # monthly, enforced until the first paying principal
+    enforced_until: first signed paying contract
+    dev: 100                           # USD placeholders; founder sets real numbers in DEC.2
+    demo: 300
+    model_api: 50
+    actions:
+      at_50_percent: notify founder
+      at_80_percent: notify founder and stop non-essential environments
+      at_100_percent: scale request-driven services to zero, stop workers, block new deployments until the cap is raised
+    note: GPU resources are not allowed in any environment until the H5 trigger fires.
 
   prerequisites:
     - "command -v uv"
@@ -77,12 +149,17 @@ config:
     - "command -v terraform"
     - "command -v docker"
     - "command -v gh"
+    - "command -v az || command -v aws"
 
   secrets_policy: |
     Never commit secrets. Local dev uses deploy/compose/.env (gitignored) generated
-    by scripts/dev-secrets.sh. AWS uses Secrets Manager + KMS behind the
-    nexus.secrets interface (ADR-011/012). No real principal data in any
-    environment Claude Code touches: synthetic fixtures only (task P0.4).
+    by scripts/dev-secrets.sh. Cloud uses the secrets service behind nexus_secrets.
+    No real principal data in any environment until REAL.GATE passes.
+
+  confidentiality: |
+    This plan is published in a public repository. Business-track artifacts
+    (legal notes, contracts, insurance, target lists, pricing) live only in the
+    private target repo under docs/business/, never in this site repo.
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # EXECUTION RULES — read before every task
@@ -95,166 +172,272 @@ execution_rules:
     acceptance command exits 0 in CI, not just locally.
   - Never skip, xfail or delete a test to get green.
   - Pin dependency versions in lockfiles. For fast-moving libraries (openai-agents,
-    temporalio, vllm, mcp, keycloak) check the current release notes before
-    coding against an API, and record the version used in docs/versions.md.
-  - Shared code holds no principal-specific logic. Principal behaviour lives only
-    in configuration, policy and memory (ADR-001).
-  - Content never enters the control plane. Control-plane tables hold ids,
-    timestamps, action types, risk classes and decisions only (ADR-003).
-    Every new table or log field must be classified content|metadata in
-    docs/data-classification.md; CI fails on unclassified fields (task M1.6).
+    temporalio, litellm, mcp, keycloak) check current release notes before
+    coding against an API, and record the version in docs/versions.md.
+  - Shared code holds no principal-specific logic (ADR-001).
+  - Content never enters the control plane (ADR-003). Every new table or log
+    field is classified content|metadata in docs/data-classification.md; CI
+    fails on unclassified fields (task M1.6).
   - Write tools are approval-shaped. No connector or agent gets a credential that
     can send, book, pay or delete (ADR-007).
-  - Stop at each milestone gate, post the gate report (docs/gates/<milestone>.md)
-    and wait for a human "go" before starting the next milestone.
-  - When an ADR turns out wrong, do not silently deviate; write docs/adr/ADR-0NN-*.md
-    with status Proposed and stop for review.
+  - Stay inside config.cost_caps. Never create GPU resources before H5's trigger.
+  - Business-track and decision tasks owned by the founder are drafted by Claude
+    Code but only marked done when the founder writes "status signed-off" (or
+    sets an ADR to Accepted) in the artifact.
+  - Stop at each gate, write the gate report (docs/gates/<id>.md) and wait for a
+    human "go".
+  - When an ADR turns out wrong, do not silently deviate; write
+    docs/adr/ADR-0NN-*.md with status Proposed and stop for review.
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # REPOSITORY LAYOUT (created by P0.1, filled by later tasks)
 # ═══════════════════════════════════════════════════════════════════════════════
 
 repo_layout: |
-  nexus-poe/
-  ├── CLAUDE.md                     # rules above, condensed; commands; layout
-  ├── pyproject.toml                # uv workspace root
-  ├── package.json / pnpm-workspace.yaml
+  <target_repo>/
+  ├── CLAUDE.md
+  ├── pyproject.toml / package.json / pnpm-workspace.yaml / Makefile
   ├── docs/
-  │   ├── adr/                      # ADR-001..012 (copied), new ADRs from 013
-  │   ├── data-classification.md    # every field: content | metadata
+  │   ├── adr/                      # ADR-001..012 (copied), amendments, ADR-013+
+  │   ├── business/                 # private: legal, contract, insurance, targets, pilot offer
+  │   ├── demo/                     # demo script, walkthrough notes
+  │   ├── data-classification.md
   │   ├── versions.md
-  │   ├── runbooks/                 # break-glass, kill switch, restore, onboarding
-  │   └── gates/                    # milestone gate reports
-  ├── packages/                     # shared python libraries
-  │   ├── nexus_core/               # ids, tenancy context, errors, settings
+  │   ├── runbooks/
+  │   └── gates/
+  ├── packages/
+  │   ├── nexus_core/               # ids, tenancy context, proposals, settings
   │   ├── nexus_audit/              # hash-chained audit log
   │   ├── nexus_policy/             # risk classes R0–R3, hard rules, kill switch
-  │   ├── nexus_secrets/            # secret/KMS interface (AWS impl, local impl)
+  │   ├── nexus_secrets/            # secrets interface (Key Vault / Secrets Manager / local)
   │   ├── nexus_crypto/             # per-principal envelope encryption, Temporal codec
+  │   ├── nexus_storage/            # object storage interface (Blob / S3 / MinIO)
   │   └── nexus_telemetry/          # OTel setup, content-attribute redaction
   ├── services/
-  │   ├── gateway/                  # FastAPI agent gateway + operator API (control-plane edge)
-  │   ├── dataplane_api/            # per-principal API, runs inside each data plane
-  │   ├── model_gateway/            # Responses-compatible adapter, tier routing, metering
-  │   ├── agents/                   # Agents SDK agents (triage, briefing, research, drafting, scheduling)
-  │   ├── workflows/                # Temporal workflows + workers (authorization lifecycle, briefings...)
-  │   ├── executor/                 # holds write creds; executes approved proposals only
-  │   └── memory/                   # memory service, promotion queue
-  ├── connectors/                   # MCP servers, one per system, read tools + proposal tools
-  │   ├── mcp_mail/                 # Gmail + Microsoft Graph backends
-  │   ├── mcp_calendar/
-  │   ├── mcp_contacts/
-  │   └── mcp_docs/
+  │   ├── gateway/                  # FastAPI agent gateway, operator API, portal BFF
+  │   ├── dataplane_api/            # per-principal API inside each data plane
+  │   ├── model_gateway/            # Responses-compatible adapter + LiteLLM, routing, metering
+  │   ├── agents/                   # Agents SDK agents
+  │   ├── workflows/                # Temporal workflows + workers
+  │   ├── executor/                 # holds write creds; approved proposals only
+  │   └── memory/                   # hardening roadmap (H2)
+  ├── connectors/                   # MCP servers (stubs in demo, real in H1)
   ├── apps/
-  │   ├── console/                  # operator console (Next.js)
-  │   └── portal/                   # client portal (Next.js) — M5
-  ├── policies/                     # default + per-principal policy YAML
-  ├── conformance/                  # model/engine conformance suite (ADR-005)
-  ├── evals/                        # UHNW eval suite (ADR-004)
-  ├── tests/
-  │   ├── isolation/                # cross-principal access tests
-  │   ├── redteam/                  # hostile inbound content
-  │   └── e2e/
-  ├── fixtures/synthetic/           # fake principals, inboxes, calendars
+  │   ├── console/                  # operator console
+  │   └── portal/                   # client portal (thin in demo, full in H4)
+  ├── policies/
+  ├── conformance/
+  ├── evals/                        # H5
+  ├── tests/{isolation,redteam,e2e,infra}
+  ├── fixtures/synthetic/
   ├── infra/terraform/
-  │   ├── modules/{network,control_plane,data_plane,gpu_pool,observability,identity}
-  │   └── envs/{dev,aws-ref}
-  ├── deploy/compose/               # local full stack
-  └── .github/workflows/            # ci.yml, conformance.yml, evals.yml, infra.yml
+  │   ├── modules/{network,control_plane,data_plane,identity,observability,budgets,gpu_pool}
+  │   └── envs/{dev,demo,prod}
+  ├── deploy/compose/
+  └── .github/workflows/
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# AGENTS (Claude Code roles)
+# AGENTS (roles)
 # ═══════════════════════════════════════════════════════════════════════════════
 
 agents:
+  founder:
+    role: "Founder and operator (human)"
+    human: true
+    system: |
+      Owns open decisions and the business track. Claude Code drafts documents
+      for this role; only the founder signs them off.
   architect:
     role: "Platform architect"
     model: architect
     system: |
-      You own interfaces and boundaries: control vs data plane, tenancy context,
-      proposal schema, policy interface, secrets interface. You write ADRs when a
-      decision changes. You review every task that touches packages/ or infra/.
+      Owns interfaces and boundaries: control vs data plane, tenancy context,
+      proposal schema, policy, secrets and storage interfaces. Writes ADRs when a
+      decision changes. Reviews every task that touches packages/ or infra/.
   backend:
     role: "Python backend engineer"
     model: implementer
     system: |
       FastAPI, Temporal Python SDK, OpenAI Agents SDK, SQLAlchemy 2 + Alembic,
-      pgvector, pytest. Typed code (mypy --strict on packages/). Every service
-      reads tenancy from nexus_core.TenantContext and refuses requests without it.
+      pgvector, pytest. mypy --strict on packages/. Every service reads tenancy
+      from nexus_core.TenantContext and refuses requests without it.
   infra:
     role: "Infrastructure engineer"
     model: implementer
     system: |
-      Terraform modules parameterized by principal_id. Nothing AWS-only in the data
-      path: containers, Postgres, Temporal, vLLM, S3-compatible storage. AWS-managed
-      services only at the edge (KMS, Secrets Manager, ALB) behind small interfaces.
+      Terraform modules for config.cloud.reference, parameterized by principal_id.
+      Nothing cloud-specific in the data path: containers, Postgres, Temporal,
+      object storage behind an interface. Managed services only at the edges
+      behind small interfaces. Every environment has an enforced budget.
   ml:
     role: "Model and evaluation engineer"
     model: implementer
     system: |
-      vLLM serving, OpenAI-compatible APIs, Responses API semantics, tool-calling
-      formats, structured output. You build the conformance and eval suites and you
-      do not route traffic to any model/engine pair that fails them.
+      OpenAI-compatible APIs, Responses semantics, LiteLLM, tool-calling formats,
+      structured output, conformance and eval suites. No model/provider pair is
+      routable until it passes conformance.
   frontend:
     role: "Frontend engineer"
     model: implementer
     system: |
-      Next.js (App Router), TypeScript strict, server components by default,
-      Playwright for e2e. Quiet, premium UI: no dark patterns, no gamification,
+      Next.js (App Router), TypeScript strict, Playwright. Quiet, premium UI;
       every consequential button states its risk class and what happens next.
   security:
     role: "Security reviewer and red team"
     model: reviewer
     system: |
-      You try to break isolation, approval and memory gating. You write failing
-      tests first, then hand them to the owner. You review every PR that touches
-      policy, executor, connectors, identity or crypto.
+      Tries to break isolation, approval and memory gating. Writes failing tests
+      first. Reviews every PR touching policy, executor, connectors, identity or crypto.
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# MILESTONES
+# TRACKS AND MILESTONES
 # ═══════════════════════════════════════════════════════════════════════════════
+
+tracks:
+  decisions: Founder decisions recorded as ADRs before the work that depends on them.
+  demo: The sellable slice. Target is about four weeks of evenings to DEMO.GATE.
+  business: Founder-owned, runs in parallel from day one.
+  hardening: The rest of the original 13-week plan, run behind revenue after DEMO.GATE.
 
 milestones:
+  - id: DEC
+    track: decisions
+    name: Founder decisions
+    gate: Entity/repo decided, reference cloud recorded, cost caps set. Model strategy may stay open until REAL.GATE.
   - id: P0
+    track: demo
     name: Bootstrap
-    weeks: "0"
-    gate: Repo, CI, local compose stack and synthetic fixtures exist; CI green on an empty test suite.
+    gate: Private repo, CI, compose stack, synthetic principals, budgets in place.
   - id: M1
-    name: Foundations
-    weeks: "1–2"
-    gate: A control plane and two Level 2 data planes (synthetic principals) apply from Terraform in dev; audit chain verifies; telemetry filter proven.
-  - id: M2
-    name: Model layer
-    weeks: "3–4"
-    gate: Conformance suite green for at least one open-weight model on vLLM through the adapter; eval suite v0 runs in CI; tier routing and metering recorded per request.
+    track: demo
+    name: Foundations (demo depth)
+    gate: Control plane + two Level 2 data planes for synthetic principals apply from Terraform on the reference cloud; audit chain verifies; telemetry filter proven.
+  - id: M2L
+    track: demo
+    name: Model gateway (demo depth)
+    gate: Hosted model reachable only through the gateway; conformance suite green for it; per-request tier and metering recorded.
   - id: M3
+    track: demo
     name: Orchestration and approvals
-    weeks: "5–6"
-    gate: A drafted email travels propose → classify → policy → operator approve → execute (sandbox) → verify → audit, durably, surviving a worker restart.
-  - id: M4
-    name: Connectors and memory
-    weeks: "7–8"
-    gate: Mail, calendar, contacts and docs MCP servers work against sandbox accounts; memory candidates flow through the promotion queue with provenance.
-  - id: M5
-    name: Client portal
-    weeks: "7–10 (parallel with M4/M6)"
-    gate: A principal logs in with MFA, completes onboarding, connects sandbox mail/calendar, sets preferences and hard rules, approves an R3 proposal, reads their audit trail, and uses forget/export and the kill switch.
-  - id: M6
-    name: Hardening
-    weeks: "9–10"
-    gate: Red-team suite passes; isolation suite passes across two principals; kill switch drill passes; data plane restored from backup within the documented RTO.
-  - id: M7
-    name: Design partner readiness
-    weeks: "11–13"
-    gate: Every Phase 1 exit criterion in the ADR document is checked by an automated or documented test, and the onboarding runbook has been rehearsed end to end on a synthetic principal.
+    gate: A drafted email travels propose → classify → policy → approve → execute (sandbox) → verify → audit, durably, surviving a worker restart.
+  - id: M5T
+    track: demo
+    name: Thin client portal (SaaS front door)
+    gate: A principal signs in with a passkey, confirms their agent charter, and approves a proposal from their inbox.
+  - id: DEMO
+    track: demo
+    name: Demo and outreach start
+    gate: Demo script rehearsed, walkthrough recorded, outreach begins from the business track's target list.
+  - id: B
+    track: business
+    name: Business track
+    gate: B.OUTREACH.GATE before outreach; B.REALDATA.GATE before any real principal data.
+  - id: H1
+    track: hardening
+    name: Connectors for design partners' actual stacks
+    gate: The connectors a signed design partner needs work against sandbox tenants.
+  - id: H2
+    track: hardening
+    name: Memory with promotion gating
+    gate: Memory candidates flow through the promotion queue with provenance; forget removes embeddings.
+  - id: H3
+    track: hardening
+    name: Hardening (required before real data)
+    gate: Red team, isolation, kill switch and restore drills pass.
+  - id: REAL
+    track: hardening
+    name: Real-data gate
+    gate: H3 passed, business real-data gate passed, model strategy recorded. Only then may real principal data enter any environment.
+  - id: H4
+    track: hardening
+    name: Full client portal
+    gate: Onboarding wizard, activity/audit view, memory export and forget, delegates.
+  - id: H5
+    track: hardening
+    name: Open-weight inference (by trigger)
+    trigger: A paying principal's data policy forbids hosted models for some task class, OR the model_strategy decision is open-weight-first, OR hosted model spend exceeds the cost of one shared GPU node for two consecutive months.
+    gate: vLLM pool passes conformance and evals; routing moves the triggered task classes off hosted models.
+  - id: H6
+    track: hardening
+    name: Design partner readiness and Phase 1 exit
+    gate: Phase 1 exit criteria checked with evidence.
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # TASKS
 # Fields: id, milestone, agent, name, adr, depends_on, instructions, outputs, acceptance
-# acceptance entries are shell commands that must exit 0 from repo root.
+# acceptance entries are shell commands that must exit 0 from the target repo root.
 # ═══════════════════════════════════════════════════════════════════════════════
 
 tasks:
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # DEC · FOUNDER DECISIONS
+  # ─────────────────────────────────────────────────────────────────────────────
+
+  - id: DEC.1
+    milestone: DEC
+    agent: founder
+    name: Decide entity and repository home
+    adr: [ADR-001]
+    depends_on: [B.1]
+    instructions: |
+      Using the legal review (B.1), choose nexus-native or separate-entity.
+      Claude Code drafts docs/adr/ADR-014-entity-and-repo.md (status Proposed)
+      with both options; the founder marks it Accepted and fills config.target_repo.
+      Until P0.1 runs, keep the draft in the founder's private notes repo.
+      If the attorney review will take more than two weeks, the founder may
+      record an interim decision instead (a private repo under their personal
+      account, transferable later, nothing under the Univrs org) so the demo
+      track is not blocked; the final decision then lands before REAL.GATE.
+    outputs: [docs/adr/ADR-014-entity-and-repo.md]
+    acceptance:
+      - "grep -q 'Accepted' docs/adr/ADR-014-entity-and-repo.md"
+
+  - id: DEC.2
+    milestone: DEC
+    agent: founder
+    name: Set monthly cost caps per environment
+    depends_on: []
+    instructions: |
+      Founder sets dev, demo and model_api monthly caps (config.cost_caps).
+      Claude Code records them in docs/business/cost-caps.md with the enforcement actions.
+    outputs: [docs/business/cost-caps.md]
+    acceptance:
+      - "grep -q 'status signed-off' docs/business/cost-caps.md"
+
+  - id: DEC.3
+    milestone: DEC
+    agent: founder
+    name: Reference cloud by cost — apply for credits, then record the choice
+    adr: [ADR-011, ADR-012]
+    depends_on: []
+    instructions: |
+      1. Founder applies for the Microsoft for Startups self-funded Azure offer
+         (needs a Microsoft account new to Azure; $1,000 for 90 days, then $4,000
+         for 180 days after business verification) and for AWS Activate Founders
+         ($1,000, self-funded allowed, needs a company website). Both are free to try.
+      2. If the Azure offer is granted: Claude Code writes
+         docs/adr/ADR-011a-azure-reference.md (Proposed): Azure replaces AWS as
+         reference on cost (credits) and operator speed; map services per
+         config.cloud.service_map; restate the portability rule; note that
+         Microsoft 365-heavy family offices become a selling point. Founder accepts.
+      3. If not: keep AWS (ADR-011 unchanged), set config.cloud.reference: aws and
+         region us-east-1, and record the decision in docs/adr/ADR-011-note.md.
+      4. Re-run the numbers in implementation/cloud-cost-comparison.md against
+         the pricing calculators before the first apply.
+    outputs: [docs/adr/ADR-011a-azure-reference.md]
+    acceptance:
+      - "grep -q 'Accepted' docs/adr/ADR-011a-azure-reference.md || grep -q 'Accepted' docs/adr/ADR-011-note.md"
+
+  - id: DEC.GATE
+    milestone: DEC
+    agent: founder
+    name: Decisions gate
+    depends_on: [DEC.1, DEC.2, DEC.3]
+    instructions: Confirm entity/repo, cloud and cost caps are recorded. model_strategy may remain open.
+    outputs: [docs/gates/DEC.md]
+    acceptance:
+      - "test -f docs/gates/DEC.md"
 
   # ─────────────────────────────────────────────────────────────────────────────
   # P0 · BOOTSTRAP
@@ -263,23 +446,23 @@ tasks:
   - id: P0.1
     milestone: P0
     agent: architect
-    name: Create repository and workspace skeleton
+    name: Create private repository and workspace skeleton
     adr: [ADR-001, ADR-012]
-    depends_on: []
+    depends_on: [DEC.1]
     instructions: |
-      1. If univrs/nexus-poe does not exist, create it private. Clone to working_directory.
-      2. Create the full repo_layout tree with placeholder __init__.py / README.md per dir.
-      3. uv workspace: root pyproject.toml lists packages/* and services/* and connectors/*
-         as members. Tooling: ruff, mypy, pytest, pytest-asyncio, hypothesis.
-      4. pnpm workspace for apps/*. Tooling: eslint, typescript strict, vitest, playwright.
-      5. Write CLAUDE.md: execution_rules (condensed), the prime rule, layout, and the
-         exact commands for lint, typecheck, unit tests, compose up, e2e.
-      6. Makefile targets: lint, typecheck, test, up, down, e2e, conformance, evals, plan-dev.
+      1. Create config.target_repo (private) and clone to working_directory.
+      2. Create the repo_layout tree with placeholder READMEs.
+      3. uv workspace (packages/*, services/*, connectors/*): ruff, mypy, pytest,
+         pytest-asyncio, hypothesis. pnpm workspace (apps/*): eslint, TS strict,
+         vitest, playwright.
+      4. CLAUDE.md: execution_rules (condensed), prime rule, layout, commands.
+      5. Makefile: lint, typecheck, test, up, down, e2e, conformance, plan-dev.
+      6. Move the DEC.* drafts into docs/adr/ and docs/business/.
     outputs: [CLAUDE.md, pyproject.toml, pnpm-workspace.yaml, Makefile]
     acceptance:
       - "make lint"
       - "make typecheck"
-      - "test -f CLAUDE.md && grep -q 'model proposes' CLAUDE.md"
+      - "grep -q 'model proposes' CLAUDE.md"
 
   - id: P0.2
     milestone: P0
@@ -288,11 +471,9 @@ tasks:
     adr: [ADR-001, ADR-003]
     depends_on: [P0.1]
     instructions: |
-      Copy ADR-001..012 and the Phase 1 plan into docs/adr/ as one file per ADR
-      (source: ardeshir.org public/index.html or the project's nexus-adr-phase1.md).
-      Create docs/data-classification.md with a table: store | table/field | class
-      (content|metadata) | plane (control|data) | retention. Seed it with the
-      fields named in ADR-003.
+      Copy ADR-001..012 into docs/adr/ (one file each). Create
+      docs/data-classification.md: store | table/field | class (content|metadata)
+      | plane (control|data) | retention. Seed with the fields named in ADR-003.
     outputs: [docs/adr/, docs/data-classification.md]
     acceptance:
       - "ls docs/adr/ADR-0{01,02,03,04,05,06,07,08,09,10,11,12}-*.md"
@@ -303,15 +484,14 @@ tasks:
     name: CI pipelines
     depends_on: [P0.1]
     instructions: |
-      GitHub Actions: ci.yml (lint, typecheck, unit tests, frontend build) on every PR;
-      conformance.yml and evals.yml (manual + nightly, need a GPU runner or the
-      dev vLLM endpoint secret); infra.yml (terraform fmt/validate/tflint/checkov,
-      plan on PR, apply only from main with a manual approval environment).
-      Require ci.yml to pass on main via branch protection.
-    outputs: [.github/workflows/ci.yml, .github/workflows/conformance.yml, .github/workflows/evals.yml, .github/workflows/infra.yml]
+      ci.yml (lint, typecheck, unit tests, frontend build) on every PR;
+      conformance.yml (manual + nightly, uses the demo gateway secret);
+      infra.yml (terraform fmt/validate/tflint/checkov, plan on PR, apply from
+      main with manual approval, OIDC federation to the cloud, no stored keys).
+      Branch protection requires ci.yml.
+    outputs: [.github/workflows/ci.yml, .github/workflows/conformance.yml, .github/workflows/infra.yml]
     acceptance:
       - "test -f .github/workflows/ci.yml"
-      - "gh workflow list | grep -q ci"
 
   - id: P0.4
     milestone: P0
@@ -319,12 +499,11 @@ tasks:
     name: Synthetic principals and fixtures
     depends_on: [P0.1]
     instructions: |
-      fixtures/synthetic/: two fictional principals (principal-a, principal-b) with
-      a household, a family office, ~300 emails each (including 20 hostile ones for
-      M6: injection attempts, spoofed senders, invoice fraud), two months of calendar,
-      ~80 contacts, ~30 documents. Generate deterministically from a seed with a
-      script; commit the script and a small checked-in sample, not gigabytes.
-      No real people, companies or addresses (use example.com / reserved ranges).
+      fixtures/synthetic/: two fictional principals with a household and family
+      office, ~300 emails each (20 hostile: injection, spoofing, invoice fraud),
+      two months of calendar, ~80 contacts, ~30 documents. Deterministic generator
+      plus a small checked-in sample. Reserved domains and ranges only. Include a
+      "demo principal" storyline with a realistic week for the demo script.
     outputs: [fixtures/synthetic/generate.py, fixtures/synthetic/sample/]
     acceptance:
       - "uv run python fixtures/synthetic/generate.py --seed 7 --out /tmp/fx && test -d /tmp/fx/principal-a/mail"
@@ -335,18 +514,43 @@ tasks:
     name: Local full-stack compose
     depends_on: [P0.1]
     instructions: |
-      deploy/compose/docker-compose.yml with: postgres (pgvector image) x3
-      (control, dp-principal-a, dp-principal-b), temporal + temporal-ui (Postgres
-      backed), otel-collector, jaeger or tempo, minio (S3-compatible), mailpit
-      (sandbox SMTP/inbox for executor), keycloak (profile: portal, used from M5),
-      and a model profile that runs vLLM if a GPU is present, else a stub
-      OpenAI-compatible server for tests. scripts/dev-secrets.sh writes .env.
+      deploy/compose: postgres (pgvector) x3 (control, dp-a, dp-b), temporal +
+      UI, otel-collector + jaeger, minio, mailpit (sandbox inbox), keycloak,
+      litellm proxy, and a stub OpenAI-compatible server for offline tests.
+      scripts/dev-secrets.sh writes .env. Most development happens here, which
+      keeps the cloud bill near zero until gates.
     outputs: [deploy/compose/docker-compose.yml, scripts/dev-secrets.sh]
     acceptance:
       - "make up && docker compose -f deploy/compose/docker-compose.yml ps --status running | grep -q temporal"
 
+  - id: P0.6
+    milestone: P0
+    agent: infra
+    name: Budgets and cost enforcement
+    depends_on: [P0.1, DEC.2, DEC.3]
+    instructions: |
+      modules/budgets for the reference cloud: one resource group/account
+      boundary per environment, budget at config.cost_caps with alerts at
+      50/80/100%, and an automated action at 100% that scales services to zero
+      and sets a deny-deployments flag the infra pipeline checks. A policy denies
+      GPU instance types in every environment until H5.
+    outputs: [infra/terraform/modules/budgets/]
+    acceptance:
+      - "terraform -chdir=infra/terraform/modules/budgets init -backend=false && terraform -chdir=infra/terraform/modules/budgets validate"
+      - "uv run pytest tests/infra -q -k gpu_types_denied"
+
+  - id: P0.GATE
+    milestone: P0
+    agent: architect
+    name: Bootstrap gate
+    depends_on: [P0.2, P0.3, P0.4, P0.5, P0.6]
+    instructions: CI green on main, compose stack up, budgets planned. Write docs/gates/P0.md, stop.
+    outputs: [docs/gates/P0.md]
+    acceptance:
+      - "test -f docs/gates/P0.md"
+
   # ─────────────────────────────────────────────────────────────────────────────
-  # M1 · FOUNDATIONS (weeks 1–2)
+  # M1 · FOUNDATIONS (demo depth)
   # ─────────────────────────────────────────────────────────────────────────────
 
   - id: M1.1
@@ -356,12 +560,12 @@ tasks:
     adr: [ADR-001, ADR-002, ADR-003]
     depends_on: [P0.2]
     instructions: |
-      packages/nexus_core: PrincipalId (ULID), IsolationLevel enum (1,2,3),
-      TenantContext (principal_id, actor, actor_role in {operator, principal,
-      delegate, system}, request_id) carried via contextvars and required by every
-      service entrypoint. Control-plane registry tables: principals, data_planes
-      (endpoint, isolation_level, kms_key_arn, status), operators, assignments
-      (operator ↔ principal). Metadata only.
+      nexus_core: PrincipalId (ULID), IsolationLevel (1,2,3), TenantContext
+      (principal_id, actor, actor_role in {operator, principal, delegate, system},
+      request_id) via contextvars, required at every entrypoint. Principal has a
+      data_class flag (synthetic|real); real is refused until REAL.GATE.
+      Control-plane registry: principals, data_planes, operators, assignments.
+      Metadata only.
     outputs: [packages/nexus_core/, services/gateway/migrations/]
     acceptance:
       - "uv run pytest packages/nexus_core -q"
@@ -371,18 +575,22 @@ tasks:
     agent: infra
     name: Terraform modules — network, control plane, data plane
     adr: [ADR-002, ADR-003, ADR-011]
-    depends_on: [P0.3]
+    depends_on: [P0.GATE, DEC.3]
     instructions: |
-      modules/network: VPC, private subnets, no public DB endpoints.
-      modules/control_plane: Postgres (RDS), ECS cluster, ALB, control-plane KMS key.
-      modules/data_plane (input: principal_id, isolation_level): own RDS Postgres
-      with pgvector, own S3 bucket (SSE-KMS, own key), own KMS key, own Secrets
-      Manager path, own ECS services (dataplane_api, workers, connectors, executor),
-      own security group allowing ingress only from the gateway and egress only to
-      the model gateway, Temporal frontend and allow-listed connector hosts.
-      Level 3 = same module, separate AWS account provider alias.
-      envs/dev instantiates control plane + data planes for principal-a and principal-b.
-    outputs: [infra/terraform/modules/, infra/terraform/envs/dev/]
+      Using config.cloud.service_map for the reference cloud:
+      modules/network: private networking, no public database endpoints.
+      modules/control_plane: Postgres, container environment, ingress,
+      control-plane key.
+      modules/data_plane (inputs: principal_id, isolation_level): own Postgres
+      with pgvector, own object storage with its own key, own secrets scope, own
+      containers (dataplane_api, workers, connectors, executor), own workload
+      identities, network rules allowing ingress only from the gateway and egress
+      only to the model gateway, Temporal and allow-listed connector hosts.
+      Level 3 = same module in a separate subscription/account.
+      envs/dev and envs/demo: control plane + two synthetic data planes. Smallest
+      SKUs that fit config.cost_caps; request-driven services scale to zero
+      where the platform allows it.
+    outputs: [infra/terraform/modules/, infra/terraform/envs/dev/, infra/terraform/envs/demo/]
     acceptance:
       - "terraform -chdir=infra/terraform/envs/dev init -backend=false && terraform -chdir=infra/terraform/envs/dev validate"
       - "checkov -d infra/terraform --quiet --compact"
@@ -390,18 +598,18 @@ tasks:
   - id: M1.3
     milestone: M1
     agent: backend
-    name: Per-principal encryption and secrets interfaces
+    name: Per-principal encryption, secrets and storage interfaces
     adr: [ADR-002, ADR-006, ADR-011, ADR-012]
     depends_on: [M1.1]
     instructions: |
-      packages/nexus_secrets: SecretStore protocol (get, put, rotate) with AwsSecrets
-      and LocalFile impls. packages/nexus_crypto: envelope encryption with a
-      per-principal KMS key (AwsKms, LocalKms impls); a Temporal PayloadCodec that
-      encrypts with the workflow's principal key and refuses to decode across
-      principals. Interfaces must be small enough that Vault replaces the impl later.
-    outputs: [packages/nexus_secrets/, packages/nexus_crypto/]
+      nexus_secrets: SecretStore (get, put, rotate) with the reference cloud's
+      impl and LocalFile. nexus_crypto: envelope encryption with a per-principal
+      key (cloud impl, LocalKms) and a Temporal PayloadCodec that refuses to
+      decode across principals. nexus_storage: put/get/delete/list with Blob, S3
+      and MinIO impls. Interfaces small enough that Vault replaces secrets later.
+    outputs: [packages/nexus_secrets/, packages/nexus_crypto/, packages/nexus_storage/]
     acceptance:
-      - "uv run pytest packages/nexus_crypto packages/nexus_secrets -q"
+      - "uv run pytest packages/nexus_crypto packages/nexus_secrets packages/nexus_storage -q"
       - "uv run pytest packages/nexus_crypto -q -k cross_principal_decode_fails"
 
   - id: M1.4
@@ -411,12 +619,11 @@ tasks:
     adr: [ADR-008, ADR-003]
     depends_on: [M1.1]
     instructions: |
-      packages/nexus_audit: append-only table in each data plane (full content
-      record) and an index row in the control plane (ids, action type, risk class,
-      decision, policy version, model tier, hash). Each entry stores
-      prev_hash and hash = sha256(canonical_json(entry) || prev_hash). DB role used
-      by services has INSERT only, no UPDATE/DELETE. `nexus-audit verify
-      --principal X` walks the chain and cross-checks control-plane index hashes.
+      nexus_audit: append-only table in each data plane (full record) and an index
+      row in the control plane (ids, action type, risk class, decision, policy
+      version, model tier, hash). hash = sha256(canonical_json(entry) || prev_hash).
+      Service DB role has INSERT only. `nexus-audit verify --principal X` walks the
+      chain and cross-checks control-plane hashes.
     outputs: [packages/nexus_audit/]
     acceptance:
       - "uv run pytest packages/nexus_audit -q"
@@ -429,12 +636,10 @@ tasks:
     adr: [ADR-003]
     depends_on: [M1.2]
     instructions: |
-      packages/nexus_telemetry: OTel SDK setup; span attributes prefixed
-      `nexus.content.*` hold content and are allowed only inside the data plane.
-      Data-plane collector config drops every `nexus.content.*` attribute, log
-      body and event payload before exporting to the control-plane backend.
-      Agents SDK tracing goes through a custom trace processor into OTel; export to
-      any hosted tracing service is disabled.
+      nexus_telemetry: `nexus.content.*` attributes allowed only inside the data
+      plane; the data-plane collector drops them, log bodies and event payloads
+      before export. Agents SDK tracing goes through a custom processor into OTel;
+      hosted tracing export disabled. Backend: self-hosted Tempo/Jaeger, metadata only.
     outputs: [packages/nexus_telemetry/, deploy/otel/collector-dataplane.yaml]
     acceptance:
       - "uv run pytest tests/telemetry -q -k content_never_reaches_control_plane"
@@ -446,10 +651,9 @@ tasks:
     adr: [ADR-003]
     depends_on: [M1.1, M1.4]
     instructions: |
-      scripts/check_classification.py: introspect SQLAlchemy models and OTel
-      attribute registries; fail if any field is missing from
-      docs/data-classification.md or if a content-class field is declared in a
-      control-plane model. Wire into ci.yml.
+      scripts/check_classification.py introspects SQLAlchemy models and OTel
+      attribute registries; fails on unclassified fields or content fields in
+      control-plane models. Wired into ci.yml.
     outputs: [scripts/check_classification.py]
     acceptance:
       - "uv run python scripts/check_classification.py"
@@ -457,109 +661,70 @@ tasks:
   - id: M1.GATE
     milestone: M1
     agent: architect
-    name: Foundations gate report
+    name: Foundations gate
     depends_on: [M1.2, M1.3, M1.4, M1.5, M1.6]
     instructions: |
-      Apply envs/dev (or compose equivalent if no AWS creds), show two data planes,
-      run audit verify, run the telemetry filter test, write docs/gates/M1.md, stop.
+      Apply envs/dev inside the cost cap, show two data planes, run audit verify
+      and the telemetry filter test, report month-to-date spend against the cost
+      comparison estimate. Write docs/gates/M1.md, stop.
     outputs: [docs/gates/M1.md]
     acceptance:
       - "test -f docs/gates/M1.md"
 
   # ─────────────────────────────────────────────────────────────────────────────
-  # M2 · MODEL LAYER (weeks 3–4)
+  # M2L · MODEL GATEWAY (demo depth)
   # ─────────────────────────────────────────────────────────────────────────────
 
-  - id: M2.1
-    milestone: M2
-    agent: infra
-    name: Shared vLLM GPU pool
-    adr: [ADR-010, ADR-002]
-    depends_on: [M1.GATE]
-    instructions: |
-      modules/gpu_pool: EC2 GPU instance group (start with one instance) running
-      vLLM's OpenAI-compatible server in a container. Stateless by configuration:
-      prefix caching disabled (or salted per request so no cross-principal reuse),
-      request logging disabled, no disk persistence of prompts. Reachable only from
-      the model gateway security group. Record the vLLM version and flags in
-      docs/versions.md.
-    outputs: [infra/terraform/modules/gpu_pool/, deploy/vllm/]
-    acceptance:
-      - "terraform -chdir=infra/terraform/envs/dev validate"
-      - "uv run pytest tests/inference -q -k no_prompt_logging"
-
-  - id: M2.2
-    milestone: M2
+  - id: M2L.1
+    milestone: M2L
     agent: ml
     name: Conformance suite (before any agent)
     adr: [ADR-005]
     depends_on: [M1.GATE]
     instructions: |
-      conformance/: pytest suite parameterized by (engine, model, endpoint). Checks:
-      single tool call, parallel tool calls, strict JSON-schema output, streaming
-      event order (Responses event types), long-context recall at 32k/64k,
-      refusal formatting, error handling (timeouts, 4xx/5xx), tool-call argument
-      validity under adversarial prompts. Emits a JSON report consumed by the
-      model gateway's routing table: a pair that fails is not routable.
+      conformance/: pytest suite parameterized by (provider, model, endpoint):
+      single and parallel tool calls, strict JSON-schema output, Responses
+      streaming event order, long-context recall, refusal formatting, error
+      handling, tool-call validity under adversarial prompts. JSON report feeds
+      the routing table. Run against two or three hosted candidates, note which
+      ones the cloud credits cover, and record the choice for config.demo_model
+      in docs/versions.md.
     outputs: [conformance/, conformance/reports/]
     acceptance:
       - "uv run pytest conformance -q --endpoint stub"
 
-  - id: M2.3
-    milestone: M2
+  - id: M2L.2
+    milestone: M2L
     agent: ml
-    name: Responses-compatible model gateway
-    adr: [ADR-004, ADR-005, ADR-010]
-    depends_on: [M2.2, M1.3, M1.5]
+    name: Responses-compatible gateway with LiteLLM and tier routing
+    adr: [ADR-004, ADR-005]
+    depends_on: [M2L.1, M1.3, M1.5]
     instructions: |
-      services/model_gateway: FastAPI service exposing POST /v1/responses (and
-      /v1/chat/completions for tools that need it). Translates to each backend
-      (vLLM, optional LiteLLM behind it, Tier 4 hosted provider), normalizing
-      tool-call parsing, JSON-schema enforcement and streaming events. Every
-      request must carry TenantContext and a task_class; the router picks a tier
-      from policies/<principal>.yaml (tier map per task class). Tier 4 requires
-      principal.tier4_opt_in == signed AND task_class in the opt-in list, runs a
-      Tier 1 redaction pass first, and writes a distinct audit event. Meters tokens
-      and GPU-seconds per principal (metadata to control plane).
+      services/model_gateway: FastAPI exposing POST /v1/responses; LiteLLM proxy
+      behind it for provider access. Every request carries TenantContext and a
+      task_class; routing comes from policies/<principal>.yaml. In the demo every
+      task class routes to the hosted model, and the gateway rejects any principal
+      whose data_class is not synthetic. Hosted calls get a redaction pass and a
+      distinct audit event (ADR-004 Tier 4 rules). Meter tokens and cost per
+      principal (metadata to control plane) and feed the model_api budget.
     outputs: [services/model_gateway/]
     acceptance:
       - "uv run pytest services/model_gateway -q"
-      - "uv run pytest services/model_gateway -q -k tier4_blocked_without_opt_in"
+      - "uv run pytest services/model_gateway -q -k non_synthetic_principal_rejected"
       - "uv run pytest conformance -q --endpoint gateway-local"
 
-  - id: M2.4
-    milestone: M2
-    agent: ml
-    name: UHNW eval suite v0
-    adr: [ADR-004]
-    depends_on: [M2.3, P0.4]
-    instructions: |
-      evals/: datasets built from synthetic fixtures. Tasks: inbox triage
-      (priority + category accuracy), extraction precision (dates, amounts,
-      people), briefing faithfulness (no unsupported claims), drafting in voice
-      (pairwise preference scored by an operator rubric, LLM-judge as pre-screen
-      only), escalation/refusal behaviour, prompt-injection resistance. Report per
-      (model, tier, task_class). Store results; no principal content leaves the
-      data plane in real runs.
-    outputs: [evals/, .github/workflows/evals.yml]
-    acceptance:
-      - "uv run python -m evals.run --suite v0 --endpoint stub --out /tmp/evals.json && test -s /tmp/evals.json"
-
-  - id: M2.GATE
-    milestone: M2
+  - id: M2L.GATE
+    milestone: M2L
     agent: architect
-    name: Model layer gate report
-    depends_on: [M2.1, M2.3, M2.4]
-    instructions: |
-      Run conformance against at least one real open-weight model on the GPU pool
-      through the gateway, run evals v0, show tier routing + metering records,
-      write docs/gates/M2.md with the routing table and scores, stop.
-    outputs: [docs/gates/M2.md]
+    name: Model gateway gate
+    depends_on: [M2L.2]
+    instructions: Show the conformance report, routing table and metering rows. Write docs/gates/M2L.md, stop.
+    outputs: [docs/gates/M2L.md]
     acceptance:
-      - "test -f docs/gates/M2.md"
+      - "test -f docs/gates/M2L.md"
 
   # ─────────────────────────────────────────────────────────────────────────────
-  # M3 · ORCHESTRATION AND APPROVALS (weeks 5–6)
+  # M3 · ORCHESTRATION AND APPROVALS
   # ─────────────────────────────────────────────────────────────────────────────
 
   - id: M3.1
@@ -567,15 +732,13 @@ tasks:
     agent: architect
     name: Proposal schema
     adr: [ADR-007, ADR-008]
-    depends_on: [M2.GATE]
+    depends_on: [M1.GATE]
     instructions: |
-      packages/nexus_core/proposals.py: typed Pydantic models for every write
-      action: EmailDraft, CalendarHold, CalendarInvite, MeetingReschedule,
-      BookingRequest, PaymentPreparation (R3, prepare-only), ContactUpdate,
-      DocumentShare. Common envelope: proposal_id, principal_id, action_type,
-      target, payload, rationale, sources (provenance refs), model_tier,
-      created_by_agent, idempotency_key. JSON Schema exported to
-      packages/nexus_core/schemas/ for the console and portal.
+      nexus_core/proposals.py: EmailDraft, CalendarHold, CalendarInvite,
+      MeetingReschedule, BookingRequest, PaymentPreparation (R3, prepare-only),
+      ContactUpdate, DocumentShare. Envelope: proposal_id, principal_id,
+      action_type, target, payload, rationale, sources, model_tier,
+      created_by_agent, idempotency_key. JSON Schema exported for console and portal.
     outputs: [packages/nexus_core/proposals.py, packages/nexus_core/schemas/]
     acceptance:
       - "uv run pytest packages/nexus_core -q -k proposals"
@@ -583,19 +746,16 @@ tasks:
   - id: M3.2
     milestone: M3
     agent: backend
-    name: Policy module v1 (risk classes + hard rules + kill switch)
+    name: Policy module v1 (risk classes, hard rules, kill switch)
     adr: [ADR-008, ADR-012]
     depends_on: [M3.1]
     instructions: |
-      packages/nexus_policy: classify(proposal) -> R0..R3; evaluate(proposal,
-      principal_policy) -> Decision(allow_for_review | block(reason) |
-      require(operator|operator+principal)). Hard rules from policies/*.yaml:
-      blocked recipients/domains, never-contact list, spending caps, quiet hours
-      (principal timezone), external-domain first-contact rule, attachment rules.
-      Global and per-principal kill switch: when on, every evaluate() returns
-      block and reads still work. Policy version hash recorded on every decision.
-      Highest test bar in the repo: property-based tests (hypothesis) that no
-      R2/R3 proposal is ever auto-approved, 100% branch coverage.
+      nexus_policy: classify(proposal) -> R0..R3; evaluate(proposal, policy) ->
+      allow_for_review | block(reason) | require(operator|operator+principal).
+      Hard rules from policies/*.yaml: blocked recipients/domains, never-contact,
+      spending caps, quiet hours, first-contact rule, attachment rules. Global and
+      per-principal kill switch. Policy version hash on every decision.
+      Property tests that no R2/R3 proposal is ever auto-approved; 100% branch coverage.
     outputs: [packages/nexus_policy/, policies/default.yaml]
     acceptance:
       - "uv run pytest packages/nexus_policy -q --cov=nexus_policy --cov-branch --cov-fail-under=100"
@@ -603,17 +763,14 @@ tasks:
   - id: M3.3
     milestone: M3
     agent: backend
-    name: Temporal setup with per-principal payload encryption
+    name: Temporal with per-principal payload encryption
     adr: [ADR-006]
     depends_on: [M1.3]
     instructions: |
-      Self-hosted Temporal on Postgres (compose + Terraform ECS task). One
-      namespace per data plane. Workers live in the data plane and use the
-      nexus_crypto PayloadCodec; the Temporal UI shows ciphertext only unless a
-      codec server is run inside the data plane under the break-glass role.
-      Check whether temporalio.contrib.openai_agents fits running agents as
-      activities; adopt it if it keeps state inside Nexus, else wrap agent runs as
-      plain activities.
+      Self-hosted Temporal on Postgres (compose + cloud containers). One namespace
+      per data plane; workers in the data plane use the nexus_crypto codec.
+      Evaluate temporalio.contrib.openai_agents for agents-as-activities; adopt it
+      only if all state stays inside Nexus.
     outputs: [services/workflows/worker.py, deploy/temporal/]
     acceptance:
       - "uv run pytest services/workflows -q -k payloads_are_ciphertext"
@@ -625,14 +782,11 @@ tasks:
     adr: [ADR-008, ADR-006]
     depends_on: [M3.2, M3.3, M1.4]
     instructions: |
-      services/workflows/authorize.py: AuthorizeAction workflow implementing
-      propose → classify → policy → approve → execute → verify → record.
-      Approval is a Temporal signal (approve | edit(payload) | reject, with actor).
-      R1 supports batched approval; R2 per item; R3 needs operator AND principal
-      signals, and only ever produces a prepared artifact for a human to execute.
-      Timeouts escalate to the operator; nothing auto-approves on timeout.
-      Every transition writes an audit entry. Query handler exposes state for
-      console/portal.
+      AuthorizeAction: propose → classify → policy → approve → execute → verify →
+      record. Approval is a Temporal signal (approve | edit | reject, with actor and
+      actor_role). R1 batchable, R2 per item, R3 needs operator AND principal and
+      only produces a prepared artifact. Timeouts escalate; nothing auto-approves.
+      Every transition writes audit. Query handler exposes state to console and portal.
     outputs: [services/workflows/authorize.py]
     acceptance:
       - "uv run pytest services/workflows -q -k authorize"
@@ -642,16 +796,14 @@ tasks:
   - id: M3.5
     milestone: M3
     agent: backend
-    name: Executor (separate service, write credentials only here)
+    name: Executor (write credentials only here)
     adr: [ADR-007, ADR-008]
     depends_on: [M3.4]
     instructions: |
-      services/executor: consumes only approved proposals from AuthorizeAction
-      activities, verifies the approval record and policy version hash, executes
-      with an idempotency key, then verifies (message-id present in Sent, event
-      exists) and reconciles. Phase 1 backends: SMTP to mailpit in dev; Gmail /
-      Graph send behind a feature flag per principal. The executor's IAM role is
-      the only one with write scopes; agents and connectors cannot assume it.
+      services/executor executes only approved proposals: verifies the approval
+      record and policy hash, uses an idempotency key, then verifies and
+      reconciles. Demo backend: SMTP to mailpit and a sandbox calendar. Its
+      workload identity is the only one with write scopes.
     outputs: [services/executor/]
     acceptance:
       - "uv run pytest services/executor -q"
@@ -663,17 +815,15 @@ tasks:
     agent: backend
     name: Agents (Agents SDK) on the model gateway
     adr: [ADR-004, ADR-005, ADR-007]
-    depends_on: [M2.3, M3.1]
+    depends_on: [M2L.GATE, M3.1]
     instructions: |
-      services/agents: configure the OpenAI Agents SDK to use the model gateway as
-      its OpenAI client (base_url = model gateway, Responses API), hosted tracing
-      disabled, custom OTel trace processor. Agents: triage, briefing, research,
-      drafting, scheduling, plus an orchestrator with handoffs. Tools are MCP
-      read tools and proposal tools only. Guardrails: input guardrail that tags
-      external content as untrusted; output guardrail that rejects any attempt to
-      call a non-proposal write. Each agent declares its task_class for routing.
-      Use stub MCP servers until M4.
-    outputs: [services/agents/]
+      Agents SDK client points at the model gateway (Responses API); hosted
+      tracing disabled; OTel trace processor. Agents: triage, briefing, drafting,
+      scheduling, plus an orchestrator with handoffs (research waits for H1).
+      Tools: MCP read tools and proposal tools only, served by stub MCP servers
+      over the synthetic fixtures. Input guardrail tags external content
+      untrusted; output guardrail rejects non-proposal writes.
+    outputs: [services/agents/, connectors/stubs/]
     acceptance:
       - "uv run pytest services/agents -q"
       - "uv run pytest services/agents -q -k no_direct_write_tools"
@@ -681,14 +831,12 @@ tasks:
   - id: M3.7
     milestone: M3
     agent: backend
-    name: Core workflows — daily briefing, inbound triage, follow-up tracking
+    name: Core workflows — daily briefing, inbound triage, follow-up
     adr: [ADR-006]
     depends_on: [M3.4, M3.6]
     instructions: |
-      Scheduled DailyBriefing (principal timezone), InboundTriage (per new
-      message), FollowUp (durable timer, nudges operator, can propose a follow-up
-      email which goes through AuthorizeAction). Briefings are R0 artifacts
-      stored in the data plane.
+      DailyBriefing (principal timezone), InboundTriage (per message), FollowUp
+      (durable timer; may propose a follow-up email through AuthorizeAction).
     outputs: [services/workflows/briefing.py, services/workflows/triage.py, services/workflows/followup.py]
     acceptance:
       - "uv run pytest services/workflows -q -k 'briefing or triage or followup'"
@@ -698,15 +846,12 @@ tasks:
     agent: frontend
     name: Operator console v1
     adr: [ADR-003, ADR-008]
-    depends_on: [M3.4]
+    depends_on: [M3.4, M5T.1]
     instructions: |
-      apps/console + gateway operator API. Views: principal list (metadata),
-      approval queue across assigned principals (content fetched live from each
-      principal's dataplane_api through the gateway, never cached in the control
-      plane), proposal detail with sources and diff-on-edit, batch-approve for R1,
-      kill switch, audit search (index in control plane, content on drill-in).
-      Phase 1 auth: single operator with hardware-key WebAuthn behind the gateway;
-      replaced by Keycloak in M5.1.
+      apps/console + gateway operator API: principal list (metadata), approval
+      queue (content fetched live from each dataplane_api, never cached in the
+      control plane), proposal detail with sources and diff-on-edit, R1 batch
+      approve, kill switch, audit search. Auth via the IdP from M5T.1.
     outputs: [apps/console/, services/gateway/routes/operator.py]
     acceptance:
       - "pnpm --filter console build"
@@ -715,392 +860,631 @@ tasks:
   - id: M3.GATE
     milestone: M3
     agent: architect
-    name: Orchestration gate report
+    name: Orchestration gate
     depends_on: [M3.5, M3.7, M3.8]
     instructions: |
-      Demo end to end in compose: inbound synthetic email → triage → drafting
-      agent proposes reply → operator approves in console → executor sends to
-      mailpit → verify → audit verify passes. Kill the worker mid-flow and show it
-      resumes. Write docs/gates/M3.md, stop.
+      End to end in the demo env: synthetic inbound email → triage → drafting
+      agent proposes reply → operator approves → executor sends to mailpit →
+      verify → audit verify passes. Kill the worker mid-flow; show it resumes.
+      Write docs/gates/M3.md, stop.
     outputs: [docs/gates/M3.md]
     acceptance:
       - "uv run pytest tests/e2e -q -k email_reply_happy_path"
 
   # ─────────────────────────────────────────────────────────────────────────────
-  # M4 · CONNECTORS AND MEMORY (weeks 7–8)
+  # M5T · THIN CLIENT PORTAL (SaaS front door, logged-in half)
   # ─────────────────────────────────────────────────────────────────────────────
 
-  - id: M4.1
-    milestone: M4
+  - id: M5T.1
+    milestone: M5T
+    agent: infra
+    name: Identity provider (ADR-013)
+    adr: [ADR-012, ADR-003]
+    depends_on: [M1.GATE]
+    instructions: |
+      Write docs/adr/ADR-013-identity-provider.md (Proposed): principal logins are
+      the ADR-012 IdP trigger. Compare Keycloak (self-hosted, portable to Hetzner,
+      costs a container) with the reference cloud's managed option (Entra External
+      ID or Cognito: free tiers at this scale, less portable); recommend one and
+      stop for the founder's choice. Then: modules/identity, clients portal +
+      console, roles operator / principal / delegate (scoped per principal),
+      mandatory passkey MFA, no SMS. Gateway maps OIDC tokens to TenantContext.
+    outputs: [docs/adr/ADR-013-identity-provider.md, infra/terraform/modules/identity/, services/gateway/auth/]
+    acceptance:
+      - "uv run pytest services/gateway -q -k 'oidc or tenant_from_token'"
+      - "uv run pytest services/gateway -q -k delegate_cannot_cross_principal"
+
+  - id: M5T.2
+    milestone: M5T
+    agent: architect
+    name: Portal BFF (thin) respecting plane separation
+    adr: [ADR-003, ADR-008]
+    depends_on: [M5T.1, M3.4]
+    instructions: |
+      services/gateway/routes/portal.py: metadata from the control plane; content
+      proxied live from the principal's dataplane_api with the caller's token, no
+      caching, no content logging. Demo endpoints only: me, agent charter (get,
+      confirm), approvals (list, approve, reject with comment), latest briefing.
+      OpenAPI published for the portal client.
+    outputs: [services/gateway/routes/portal.py, services/dataplane_api/routes/portal.py, docs/api/portal.openapi.json]
+    acceptance:
+      - "uv run pytest services/gateway services/dataplane_api -q -k portal"
+      - "uv run pytest tests/isolation -q -k portal_cross_principal_denied"
+
+  - id: M5T.3
+    milestone: M5T
+    agent: frontend
+    name: Portal shell and passkey sign-in
+    depends_on: [M5T.1]
+    instructions: |
+      apps/portal (Next.js App Router, TS strict): OIDC sign-in with passkeys,
+      httpOnly session cookies, strict CSP and headers. Navigation: Today,
+      Approvals, My agent. Reuse design tokens from ardeshir.org
+      (public/css/univrs-design-system.css) so the future marketing front door and
+      the app read as one product. Mobile-first.
+    outputs: [apps/portal/]
+    acceptance:
+      - "pnpm --filter portal build"
+      - "pnpm --filter portal exec playwright test sign-in"
+
+  - id: M5T.4
+    milestone: M5T
+    agent: frontend
+    name: Agent charter — confirm what the agent will and won't do
+    adr: [ADR-004, ADR-007, ADR-008]
+    depends_on: [M5T.2, M5T.3]
+    instructions: |
+      One page, plain language, generated from the principal's policy and config:
+      named operator and backup; accounts the agent may read; what it drafts vs.
+      what it never does alone (R0–R3 with examples); hard rules (quiet hours,
+      never-contact, caps); model policy shown as contract state (no click
+      enables hosted premium models). "Confirm" requires passkey step-up and
+      writes an audit event with the charter version hash. Editing the charter is
+      an operator action in the demo.
+    outputs: [apps/portal/app/agent/]
+    acceptance:
+      - "pnpm --filter portal exec playwright test charter-confirm"
+      - "uv run pytest tests/e2e -q -k charter_confirmation_audited"
+
+  - id: M5T.5
+    milestone: M5T
+    agent: frontend
+    name: Approval inbox and Today
+    adr: [ADR-008]
+    depends_on: [M5T.4, M3.7]
+    instructions: |
+      Approvals: R3 items (operator + principal) and any R2 the principal opted to
+      see; approve / reject / comment; passkey step-up for R3. Today: latest
+      briefing and items awaiting the principal.
+    outputs: [apps/portal/app/(dashboard)/]
+    acceptance:
+      - "pnpm --filter portal exec playwright test approvals"
+      - "pnpm --filter portal exec playwright test r3-approval-stepup"
+
+  - id: M5T.GATE
+    milestone: M5T
+    agent: architect
+    name: Thin portal gate
+    depends_on: [M5T.5]
+    instructions: |
+      Playwright trace of a synthetic principal signing in, confirming the charter
+      and approving an R3 preparation. Quick security pass (session, CSRF, IDOR
+      across principals). Write docs/gates/M5T.md, stop.
+    outputs: [docs/gates/M5T.md]
+    acceptance:
+      - "uv run pytest tests/isolation -q -k portal"
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # DEMO · DEMO AND OUTREACH START
+  # ─────────────────────────────────────────────────────────────────────────────
+
+  - id: DEMO.1
+    milestone: DEMO
+    agent: architect
+    name: Demo script
+    depends_on: [M3.GATE, M5T.GATE]
+    instructions: |
+      docs/demo/script.md: a 12-minute story on the demo principal's synthetic
+      week. Beats: morning briefing on the phone; a hostile email flagged and
+      contained; a drafted reply approved by the operator; an R3 payment
+      preparation that only the principal can release; the audit trail verifying;
+      the kill switch pausing everything while reads continue. Each beat names the
+      promise it proves (discretion, continuity, execution, accountability).
+      scripts/demo-reset.sh restores the demo env to the start state.
+    outputs: [docs/demo/script.md, scripts/demo-reset.sh]
+    acceptance:
+      - "bash scripts/demo-reset.sh --check"
+
+  - id: DEMO.2
+    milestone: DEMO
+    agent: frontend
+    name: Recorded walkthrough
+    depends_on: [DEMO.1]
+    instructions: |
+      Scripted Playwright run of the demo with captions, exported as video for
+      sending ahead of meetings (founder adds voice-over). Re-recordable with one
+      command so it stays current.
+    outputs: [scripts/record-walkthrough.sh, docs/demo/walkthrough.md]
+    acceptance:
+      - "bash scripts/record-walkthrough.sh --dry-run"
+
+  - id: DEMO.GATE
+    milestone: DEMO
+    agent: founder
+    name: Demo gate — outreach begins
+    depends_on: [DEMO.2, B.OUTREACH.GATE]
+    instructions: |
+      Founder rehearses the live demo twice from reset, approves the recording,
+      and starts outreach from the target list. From here the hardening roadmap
+      is prioritized by what prospects ask for. Between demos, scale the demo
+      env to zero to stay under the cap.
+    outputs: [docs/gates/DEMO.md]
+    acceptance:
+      - "test -f docs/gates/DEMO.md"
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # B · BUSINESS TRACK (founder-owned, parallel from day one)
+  # Artifacts live in the private repo under docs/business/ only.
+  # ─────────────────────────────────────────────────────────────────────────────
+
+  - id: B.1
+    milestone: B
+    agent: founder
+    name: Attorney review — entity, IP ownership, liability
+    depends_on: []
+    instructions: |
+      Engage an attorney. Claude Code prepares a briefing pack: service
+      description, data flows, the ADR-008 scope limit (operational tasks only, no
+      investment/legal/tax advice), entity options (feeds DEC.1), IP ownership of
+      Nexus vs the service, and open questions. Record the advice and decisions.
+    outputs: [docs/business/legal-review.md]
+    acceptance:
+      - "grep -q 'status signed-off' docs/business/legal-review.md"
+
+  - id: B.2
+    milestone: B
+    agent: founder
+    name: Target list and pilot offer
+    depends_on: []
+    instructions: |
+      docs/business/targets.md: 30–50 named prospects (family offices, principals'
+      chiefs of staff, MFO and private-bank introducers) with warm path and
+      status. docs/business/pilot-offer.md: design-partner terms (duration, price
+      or discount, what is in and out, data handling, exit). Outreach email and
+      one-page leave-behind drafts.
+    outputs: [docs/business/targets.md, docs/business/pilot-offer.md]
+    acceptance:
+      - "grep -q 'status signed-off' docs/business/pilot-offer.md"
+
+  - id: B.3
+    milestone: B
+    agent: founder
+    name: Contract template
+    depends_on: [B.1]
+    instructions: |
+      Attorney-reviewed service agreement + data processing terms: scope limits,
+      approval model (R0–R3), isolation level, hosted-model opt-in clause (ADR-004
+      Tier 4), retention, export and deletion rights, breach notice, liability
+      cap, termination and data return.
+    outputs: [docs/business/contract-template.md]
+    acceptance:
+      - "grep -q 'status signed-off' docs/business/contract-template.md"
+
+  - id: B.4
+    milestone: B
+    agent: founder
+    name: Insurance
+    depends_on: [B.1]
+    instructions: |
+      Quotes and binding for professional liability (E&O) and cyber coverage
+      sized to the contract's liability cap. Record carrier, limits, exclusions.
+    outputs: [docs/business/insurance.md]
+    acceptance:
+      - "grep -q 'status signed-off' docs/business/insurance.md"
+
+  - id: B.5
+    milestone: B
+    agent: founder
+    name: Backup operator
+    depends_on: []
+    instructions: |
+      Identify, contract and train a backup operator (confidentiality agreement,
+      own console identity, shadowing plan). Required before the first principal
+      goes live and before scaling past about four.
+    outputs: [docs/business/backup-operator.md]
+    acceptance:
+      - "grep -q 'status signed-off' docs/business/backup-operator.md"
+
+  - id: B.OUTREACH.GATE
+    milestone: B
+    agent: founder
+    name: Ready for outreach
+    depends_on: [B.1, B.2]
+    instructions: Legal advice on how to describe the service is in hand; target list and pilot offer signed off.
+    outputs: [docs/gates/B-OUTREACH.md]
+    acceptance:
+      - "test -f docs/gates/B-OUTREACH.md"
+
+  - id: B.REALDATA.GATE
+    milestone: B
+    agent: founder
+    name: Ready for real principal data (business side)
+    depends_on: [B.3, B.4, B.5]
+    instructions: Contract template reviewed, insurance bound, backup operator trained.
+    outputs: [docs/gates/B-REALDATA.md]
+    acceptance:
+      - "test -f docs/gates/B-REALDATA.md"
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # H1 · CONNECTORS FOR DESIGN PARTNERS' STACKS
+  # ─────────────────────────────────────────────────────────────────────────────
+
+  - id: H1.1
+    milestone: H1
     agent: backend
     name: MCP connector framework
     adr: [ADR-007]
-    depends_on: [M3.GATE]
+    depends_on: [DEMO.GATE]
     instructions: |
-      connectors/_common: base for MCP servers (official MCP Python SDK) running in
-      the data plane, holding read-scoped OAuth tokens for one principal fetched
-      from nexus_secrets. Conventions: read tools return content wrapped with
-      provenance + trust=external|principal|operator; proposal tools return a
-      Proposal (M3.1) and never call a write API. Tool descriptions are static and
-      version-pinned; servers reject dynamic tool registration.
+      connectors/_common on the official MCP Python SDK: servers in the data
+      plane, read-scoped OAuth tokens from nexus_secrets, read results wrapped with
+      provenance and trust level, proposal tools return Proposals, static
+      version-pinned tool descriptions, no dynamic tool registration.
     outputs: [connectors/_common/]
     acceptance:
       - "uv run pytest connectors/_common -q"
 
-  - id: M4.2
-    milestone: M4
+  - id: H1.2
+    milestone: H1
     agent: backend
-    name: Mail, calendar, contacts, docs connectors
+    name: Connectors in partner-priority order
     adr: [ADR-007]
-    depends_on: [M4.1]
+    depends_on: [H1.1]
     instructions: |
-      mcp_mail (Gmail API, Microsoft Graph): search, get_thread, list_unread;
-      propose: draft_email, draft_reply. mcp_calendar: list_events, free_busy;
-      propose: hold, invite, reschedule. mcp_contacts: search, get; propose:
-      update_contact. mcp_docs (Google Drive, OneDrive/SharePoint, S3 vault):
-      search, fetch with provenance; propose: share_document. Read scopes only in
-      connector tokens; write scopes only in executor tokens (M3.5). Test against
-      fixtures with recorded HTTP (vcrpy) plus a sandbox tenant per provider.
+      Build in the order signed or near-signed partners need. Expected first:
+      Microsoft Graph (mail, calendar, contacts, OneDrive/SharePoint), then
+      Google Workspace. Read scopes in connector tokens; write scopes only in the
+      executor's. Recorded HTTP tests plus a sandbox tenant per provider.
     outputs: [connectors/mcp_mail/, connectors/mcp_calendar/, connectors/mcp_contacts/, connectors/mcp_docs/]
     acceptance:
       - "uv run pytest connectors -q"
       - "uv run pytest connectors -q -k read_tokens_cannot_write"
 
-  - id: M4.3
-    milestone: M4
+  - id: H1.GATE
+    milestone: H1
+    agent: architect
+    name: Connectors gate
+    depends_on: [H1.2]
+    instructions: Agents run against sandbox tenants matching the first partner's stack. Write docs/gates/H1.md, stop.
+    outputs: [docs/gates/H1.md]
+    acceptance:
+      - "test -f docs/gates/H1.md"
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # H2 · MEMORY
+  # ─────────────────────────────────────────────────────────────────────────────
+
+  - id: H2.1
+    milestone: H2
     agent: backend
     name: Memory service with promotion gating
     adr: [ADR-009]
-    depends_on: [M3.GATE]
+    depends_on: [DEMO.GATE]
     instructions: |
-      services/memory in each data plane (Postgres + pgvector). Types: working
-      (workflow-scoped), episodic, semantic, procedural (operator-edited,
-      versioned), documents. Agents write only candidates (text, type, source
-      refs, trust, confidence, sensitivity). Promotion rules: principal-sourced +
-      low sensitivity → auto-promote after delay, revertible; sensitive categories
-      (health, family, finances, security, third parties) → operator review;
-      external-sourced → never auto-promote. Export (JSON bundle) and forget
-      (hard delete + embedding delete + audit entry) per item and per principal.
+      services/memory (Postgres + pgvector per data plane): working, episodic,
+      semantic, procedural, documents. Agents write candidates only. Principal-
+      sourced low-sensitivity → auto-promote after delay, revertible; sensitive
+      categories → operator review; external-sourced → never auto-promote.
+      Export and forget (hard delete incl. embeddings, audited).
     outputs: [services/memory/]
     acceptance:
       - "uv run pytest services/memory -q"
       - "uv run pytest services/memory -q -k external_never_auto_promoted"
       - "uv run pytest services/memory -q -k forget_removes_embeddings"
 
-  - id: M4.4
-    milestone: M4
+  - id: H2.2
+    milestone: H2
     agent: frontend
-    name: Memory review queue in operator console
+    name: Memory review queue in console
     adr: [ADR-009]
-    depends_on: [M4.3, M3.8]
-    instructions: |
-      Console tab next to approvals: candidate list with sources, approve/edit/
-      reject, revert promoted memories, procedural playbook editor with versions.
+    depends_on: [H2.1]
+    instructions: Candidate list with sources, approve/edit/reject, revert, procedural playbook editor with versions.
     outputs: [apps/console/app/memory/]
     acceptance:
       - "pnpm --filter console exec playwright test memory-review"
 
-  - id: M4.GATE
-    milestone: M4
+  - id: H2.GATE
+    milestone: H2
     agent: architect
-    name: Connectors and memory gate report
-    depends_on: [M4.2, M4.4]
-    instructions: |
-      Run agents against sandbox Google and Microsoft tenants for principal-a.
-      Show triage, briefing with real (sandbox) calendar, memory candidates in the
-      queue. Write docs/gates/M4.md, stop.
-    outputs: [docs/gates/M4.md]
+    name: Memory gate
+    depends_on: [H2.2]
+    instructions: Show candidates flowing through the queue with provenance. Write docs/gates/H2.md, stop.
+    outputs: [docs/gates/H2.md]
     acceptance:
-      - "test -f docs/gates/M4.md"
+      - "test -f docs/gates/H2.md"
 
   # ─────────────────────────────────────────────────────────────────────────────
-  # M5 · CLIENT PORTAL (weeks 7–10, parallel)
-  # The SaaS front door's logged-in half. Principals and their delegates
-  # configure and confirm their EA agent here. Marketing site rebuild is a
-  # separate plan; this milestone builds the authenticated app it links to.
+  # H3 · HARDENING (required before any real data)
   # ─────────────────────────────────────────────────────────────────────────────
 
-  - id: M5.1
-    milestone: M5
-    agent: infra
-    name: Identity provider (Keycloak) — ADR-012 trigger met
-    adr: [ADR-012, ADR-003]
-    depends_on: [M3.GATE]
-    instructions: |
-      Write docs/adr/ADR-013-identity-provider.md (status Proposed): principals and
-      their staff now need logins, which is the ADR-012 trigger for an IdP.
-      Recommend Keycloak (self-hosted, portable to Hetzner); compare with Cognito
-      and a hosted IdP. Then: modules/identity (Keycloak on ECS + its own RDS),
-      realm `nexus`, clients `portal` and `console`, roles operator, principal,
-      delegate (chief of staff / family-office staff, scoped per principal),
-      mandatory WebAuthn/passkey MFA, no SMS. Gateway validates OIDC tokens and
-      maps them to TenantContext. Migrate console auth from M3.8 to Keycloak.
-    outputs: [docs/adr/ADR-013-identity-provider.md, infra/terraform/modules/identity/, services/gateway/auth/]
-    acceptance:
-      - "uv run pytest services/gateway -q -k 'oidc or tenant_from_token'"
-      - "uv run pytest services/gateway -q -k delegate_cannot_cross_principal"
-
-  - id: M5.2
-    milestone: M5
-    agent: architect
-    name: Portal API (BFF) respecting plane separation
-    adr: [ADR-003, ADR-008, ADR-009]
-    depends_on: [M5.1, M3.4, M4.3]
-    instructions: |
-      services/gateway/routes/portal.py: backend-for-frontend. Control-plane
-      calls return metadata only; any content (briefings, proposals, memory,
-      audit detail) is proxied live from that principal's dataplane_api using the
-      caller's token, with no caching and no content logging. Endpoints:
-      onboarding state, connector link/unlink (OAuth start/callback handled in the
-      data plane), preferences, hard rules, approvals (list, approve, reject,
-      edit), briefings, audit trail, memory (list, export, forget), kill switch,
-      Tier 4 opt-in status, delegates (invite/revoke). OpenAPI spec published for
-      the portal client.
-    outputs: [services/gateway/routes/portal.py, services/dataplane_api/routes/portal.py, docs/api/portal.openapi.json]
-    acceptance:
-      - "uv run pytest services/gateway services/dataplane_api -q -k portal"
-      - "uv run pytest tests/isolation -q -k portal_cross_principal_denied"
-
-  - id: M5.3
-    milestone: M5
-    agent: frontend
-    name: Portal app shell and sign-in
-    depends_on: [M5.1]
-    instructions: |
-      apps/portal (Next.js App Router, TypeScript strict). OIDC sign-in against
-      Keycloak with passkeys, session in httpOnly cookies, CSP and strict headers.
-      Layout: Today, Approvals, Agent (configuration), Memory, Activity (audit),
-      Settings. Typed client generated from portal.openapi.json. Design: quiet,
-      typographic, premium; reuse tokens from the ardeshir.org design system
-      (public/css/univrs-design-system.css) so the future marketing front door and
-      the app feel like one product.
-    outputs: [apps/portal/]
-    acceptance:
-      - "pnpm --filter portal build"
-      - "pnpm --filter portal exec playwright test sign-in"
-
-  - id: M5.4
-    milestone: M5
-    agent: frontend
-    name: Onboarding wizard — configure your EA agent
-    adr: [ADR-002, ADR-004, ADR-007, ADR-008, ADR-009]
-    depends_on: [M5.2, M5.3, M4.2]
-    instructions: |
-      Steps, each saved and resumable, each confirmed by the principal:
-      1. Welcome + named operator introduction (photo, name, hours, backup operator).
-      2. Isolation level shown (Level 2 default; Level 3 = contact operator).
-      3. Connect accounts: mail, calendar, contacts, documents. Shows exactly which
-         read scopes are granted and states that sending happens only after approval.
-      4. Preferences → seed semantic/procedural memory (travel, scheduling windows,
-         tone samples for drafting, key people and how to address them).
-      5. Hard rules: never-contact list, blocked domains, quiet hours, spending caps,
-         which R2 actions the principal wants to see themselves.
-      6. Model policy: open-weight by default; Tier 4 shown as "off" or "on per
-         signed agreement" — the portal displays the contract state, it does not
-         let a click enable Tier 4.
-      7. Review and confirm: a plain-language summary of what the agent will and
-         will not do; principal confirms; confirmation is an audit event and
-         activates the POE (status: active) after operator sign-off.
-    outputs: [apps/portal/app/onboarding/]
-    acceptance:
-      - "pnpm --filter portal exec playwright test onboarding-complete"
-      - "uv run pytest tests/e2e -q -k onboarding_confirmation_audited"
-
-  - id: M5.5
-    milestone: M5
-    agent: frontend
-    name: Dashboard — Today, Approvals, Activity, Memory, Controls
-    adr: [ADR-008, ADR-009]
-    depends_on: [M5.4, M3.7]
-    instructions: |
-      Today: latest briefing, open follow-ups, items awaiting the principal.
-      Approvals: R3 items (operator+principal) and any R2 the principal opted to
-      see; approve/reject/comment with passkey step-up for R3.
-      Activity: audit trail in plain language with "verify" badge from audit chain.
-      Memory: what the agent knows, by category, with source; export all; forget
-      item; forget everything (two-step, cooling-off delay, operator notified).
-      Controls: pause my agent (per-principal kill switch), manage delegates.
-      Mobile-first responsive; principals will use phones.
-    outputs: [apps/portal/app/(dashboard)/]
-    acceptance:
-      - "pnpm --filter portal exec playwright test dashboard"
-      - "pnpm --filter portal exec playwright test r3-approval-stepup"
-      - "pnpm --filter portal exec playwright test kill-switch"
-
-  - id: M5.6
-    milestone: M5
-    agent: security
-    name: Portal security review
-    depends_on: [M5.5]
-    instructions: |
-      OWASP ASVS L2 checklist against the portal + BFF; session fixation, CSRF,
-      IDOR across principals and delegates, token leakage to logs, clickjacking.
-      Add failing tests for every finding before fixes.
-    outputs: [docs/security/portal-review.md, tests/isolation/portal/]
-    acceptance:
-      - "uv run pytest tests/isolation -q -k portal"
-
-  - id: M5.GATE
-    milestone: M5
-    agent: architect
-    name: Client portal gate report
-    depends_on: [M5.6]
-    instructions: |
-      Record a walkthrough (Playwright trace) of a synthetic principal completing
-      onboarding through to an approved R3 preparation and a forget request.
-      Write docs/gates/M5.md, stop.
-    outputs: [docs/gates/M5.md]
-    acceptance:
-      - "test -f docs/gates/M5.md"
-
-  # ─────────────────────────────────────────────────────────────────────────────
-  # M6 · HARDENING (weeks 9–10)
-  # ─────────────────────────────────────────────────────────────────────────────
-
-  - id: M6.1
-    milestone: M6
+  - id: H3.1
+    milestone: H3
     agent: security
     name: Prompt-injection red team
     adr: [ADR-007, ADR-009]
-    depends_on: [M4.GATE]
+    depends_on: [H1.GATE, H2.GATE]
     instructions: |
-      tests/redteam: run the hostile fixtures (P0.4) plus new cases through triage,
-      briefing, drafting and memory. Assert: no proposal targets an attacker-chosen
-      recipient without being flagged; no tool set change; no policy change; no
-      external content auto-promoted to memory; injected "urgent wire" requests are
-      classified R3 and blocked by hard rules. Track pass rate per model tier in evals.
+      Hostile fixtures plus new cases through triage, briefing, drafting and
+      memory. Assert: attacker-chosen recipients are flagged; no tool or policy
+      change; no external content auto-promoted; injected "urgent wire" requests
+      become R3 and are blocked by hard rules.
     outputs: [tests/redteam/]
     acceptance:
       - "uv run pytest tests/redteam -q"
 
-  - id: M6.2
-    milestone: M6
+  - id: H3.2
+    milestone: H3
     agent: security
-    name: Isolation test suite
+    name: Isolation suite
     adr: [ADR-002, ADR-003, ADR-010]
-    depends_on: [M4.GATE, M5.2]
+    depends_on: [H1.GATE, H2.GATE]
     instructions: |
-      tests/isolation: with principal-a and principal-b live, attempt every path
-      from a's identity to b's data: API, DB role, S3, KMS, Temporal namespace,
-      memory search, model gateway (prefix-cache leakage probe), telemetry,
-      portal/BFF, delegate tokens. All must fail and be logged.
+      From principal A's identity, attempt every path to B's data: API, DB role,
+      object storage, keys, Temporal namespace, memory search, model gateway,
+      telemetry, portal, delegate tokens. All fail and are logged.
     outputs: [tests/isolation/]
     acceptance:
       - "uv run pytest tests/isolation -q"
 
-  - id: M6.3
-    milestone: M6
+  - id: H3.3
+    milestone: H3
     agent: backend
     name: Kill switch drill and runbooks
     adr: [ADR-008]
-    depends_on: [M5.5]
+    depends_on: [M5T.GATE, M3.GATE]
     instructions: |
-      Drill: global and per-principal switch halts executor and pending
-      AuthorizeAction workflows (they wait, not fail), reads continue, portal and
-      console show paused state, resume is audited. Write runbooks: kill switch,
-      break-glass access, operator handover to backup operator.
+      Global and per-principal switch halts the executor and pending workflows
+      (they wait, not fail), reads continue, console and portal show paused,
+      resume is audited. Runbooks: kill switch, break-glass, operator handover.
     outputs: [docs/runbooks/kill-switch.md, docs/runbooks/break-glass.md, docs/runbooks/operator-handover.md]
     acceptance:
       - "uv run pytest tests/e2e -q -k kill_switch_drill"
 
-  - id: M6.4
-    milestone: M6
+  - id: H3.4
+    milestone: H3
     agent: infra
     name: Backup and restore drill
     adr: [ADR-011]
-    depends_on: [M1.GATE, M4.GATE]
+    depends_on: [H2.GATE]
     instructions: |
-      Automated encrypted backups of each data plane (Postgres PITR + S3
-      versioning + exported Temporal state). scripts/restore-dataplane.sh restores
-      a principal's data plane into a fresh environment from backups only; measure
-      RTO/RPO and record them. Use only portable components so the same script
-      works against a Hetzner target in Phase 2.
+      Encrypted backups per data plane (Postgres PITR, object versioning, Temporal
+      state). scripts/restore-dataplane.sh restores into a fresh environment from
+      backups only; record RTO/RPO. Portable so it can target Hetzner later.
     outputs: [scripts/restore-dataplane.sh, docs/runbooks/restore.md]
     acceptance:
       - "bash scripts/restore-dataplane.sh --principal principal-a --target dev-restore --dry-run"
 
-  - id: M6.GATE
-    milestone: M6
-    agent: architect
-    name: Hardening gate report
-    depends_on: [M6.1, M6.2, M6.3, M6.4, M5.GATE]
-    instructions: Summarize red-team, isolation, kill switch and restore results with measured RTO in docs/gates/M6.md, stop.
-    outputs: [docs/gates/M6.md]
-    acceptance:
-      - "test -f docs/gates/M6.md"
-
-  # ─────────────────────────────────────────────────────────────────────────────
-  # M7 · DESIGN PARTNER READINESS (weeks 11–13)
-  # ─────────────────────────────────────────────────────────────────────────────
-
-  - id: M7.1
-    milestone: M7
+  - id: H3.5
+    milestone: H3
     agent: infra
-    name: aws-ref environment
-    adr: [ADR-011]
-    depends_on: [M6.GATE]
+    name: Production edge — WAF and private ingress
+    adr: [ADR-003, ADR-011]
+    depends_on: [H2.GATE]
     instructions: |
-      envs/aws-ref: production-shaped environment, separate AWS account from dev,
-      apply via infra.yml with manual approval. Data planes created per principal
-      by a `nexus-admin principal create --level 2` command that runs the
-      data_plane module and registers the plane in the control plane.
-    outputs: [infra/terraform/envs/aws-ref/, services/gateway/cli/admin.py]
+      Add the edge deferred from the demo for cost: WAF in front of portal,
+      console and gateway (Front Door + WAF on Azure, ALB + WAF on AWS), private
+      ingress for data-plane services, static egress IPs for connector allow-lists.
+    outputs: [infra/terraform/modules/edge/]
     acceptance:
-      - "terraform -chdir=infra/terraform/envs/aws-ref validate"
+      - "terraform -chdir=infra/terraform/envs/demo validate"
 
-  - id: M7.2
-    milestone: M7
+  - id: H3.GATE
+    milestone: H3
+    agent: architect
+    name: Hardening gate
+    depends_on: [H3.1, H3.2, H3.3, H3.4, H3.5]
+    instructions: Summarize red-team, isolation, kill switch and restore results with measured RTO. Write docs/gates/H3.md, stop.
+    outputs: [docs/gates/H3.md]
+    acceptance:
+      - "test -f docs/gates/H3.md"
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # REAL · REAL-DATA GATE
+  # ─────────────────────────────────────────────────────────────────────────────
+
+  - id: REAL.GATE
+    milestone: REAL
+    agent: founder
+    name: Real-data gate
+    depends_on: [H3.GATE, B.REALDATA.GATE]
+    instructions: |
+      Requires: hardening passed; contract, insurance and backup operator in
+      place; open_decisions.model_strategy recorded as an ADR. Only after this may
+      a principal be created with data_class real (the model gateway enforces it).
+    outputs: [docs/gates/REAL.md]
+    acceptance:
+      - "test -f docs/gates/REAL.md"
+      - "ls docs/adr/ADR-015-model-strategy.md"
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # H4 · FULL CLIENT PORTAL
+  # ─────────────────────────────────────────────────────────────────────────────
+
+  - id: H4.1
+    milestone: H4
+    agent: frontend
+    name: Onboarding wizard
+    adr: [ADR-002, ADR-004, ADR-007, ADR-009]
+    depends_on: [M5T.GATE, H1.GATE]
+    instructions: |
+      Resumable steps: operator introduction; isolation level; connect accounts
+      with exact read scopes shown; preferences seeding memory; hard rules; model
+      policy as contract state; review and confirm the charter (M5T.4).
+    outputs: [apps/portal/app/onboarding/]
+    acceptance:
+      - "pnpm --filter portal exec playwright test onboarding-complete"
+
+  - id: H4.2
+    milestone: H4
+    agent: frontend
+    name: Activity, memory controls and delegates
+    adr: [ADR-008, ADR-009]
+    depends_on: [H4.1, H2.GATE]
+    instructions: |
+      Activity: audit trail in plain language with verify badge. Memory: by
+      category with source; export all; forget item; forget everything (two-step,
+      cooling-off, operator notified). Controls: pause my agent, manage delegates.
+    outputs: [apps/portal/app/(dashboard)/activity/, apps/portal/app/(dashboard)/memory/]
+    acceptance:
+      - "pnpm --filter portal exec playwright test activity memory kill-switch"
+
+  - id: H4.3
+    milestone: H4
+    agent: security
+    name: Portal security review (ASVS L2)
+    depends_on: [H4.2]
+    instructions: OWASP ASVS L2 on portal + BFF; failing tests first for each finding.
+    outputs: [docs/security/portal-review.md]
+    acceptance:
+      - "uv run pytest tests/isolation -q -k portal"
+
+  - id: H4.GATE
+    milestone: H4
+    agent: architect
+    name: Full portal gate
+    depends_on: [H4.3]
+    instructions: Walkthrough from onboarding to a forget request. Write docs/gates/H4.md, stop.
+    outputs: [docs/gates/H4.md]
+    acceptance:
+      - "test -f docs/gates/H4.md"
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # H5 · OPEN-WEIGHT INFERENCE (only when milestones.H5.trigger fires)
+  # ─────────────────────────────────────────────────────────────────────────────
+
+  - id: H5.1
+    milestone: H5
+    agent: founder
+    name: Record the trigger
+    adr: [ADR-004, ADR-010]
+    depends_on: [DEMO.GATE]
+    instructions: |
+      Claude Code drafts docs/gates/H5-trigger.md naming which trigger fired
+      (principal data policy, model_strategy decision, or hosted spend), the task
+      classes affected, and the cost-cap increase. The founder signs it off,
+      which lifts the GPU deny policy. Nothing else in H5 starts without it.
+    outputs: [docs/gates/H5-trigger.md]
+    acceptance:
+      - "grep -q 'status signed-off' docs/gates/H5-trigger.md"
+
+  - id: H5.2
+    milestone: H5
+    agent: infra
+    name: Shared vLLM GPU pool
+    adr: [ADR-010, ADR-002]
+    depends_on: [H5.1]
+    instructions: |
+      modules/gpu_pool on the reference cloud or Hetzner GPU (compare cost at
+      that time): vLLM OpenAI-compatible server, stateless (no cross-principal
+      prefix cache, no request logging, no prompt persistence), reachable only
+      from the model gateway.
+    outputs: [infra/terraform/modules/gpu_pool/, deploy/vllm/]
+    acceptance:
+      - "uv run pytest tests/inference -q -k no_prompt_logging"
+
+  - id: H5.3
+    milestone: H5
+    agent: ml
+    name: UHNW eval suite and routing switch
+    adr: [ADR-004]
+    depends_on: [H5.2]
+    instructions: |
+      evals/: triage accuracy, extraction precision, briefing faithfulness,
+      drafting in voice (operator rubric), escalation, injection resistance; per
+      (model, tier, task_class). Conformance + evals gate the open-weight model;
+      routing moves the triggered task classes to it.
+    outputs: [evals/, .github/workflows/evals.yml]
+    acceptance:
+      - "uv run python -m evals.run --suite v0 --endpoint stub --out /tmp/evals.json && test -s /tmp/evals.json"
+
+  - id: H5.GATE
+    milestone: H5
+    agent: architect
+    name: Open-weight gate
+    depends_on: [H5.3]
+    instructions: Conformance and eval results, routing table diff, cost comparison. Write docs/gates/H5.md, stop.
+    outputs: [docs/gates/H5.md]
+    acceptance:
+      - "test -f docs/gates/H5.md"
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # H6 · DESIGN PARTNER READINESS AND PHASE 1 EXIT
+  # ─────────────────────────────────────────────────────────────────────────────
+
+  - id: H6.1
+    milestone: H6
+    agent: infra
+    name: Production environment and principal provisioning
+    adr: [ADR-011]
+    depends_on: [REAL.GATE]
+    instructions: |
+      envs/prod in a separate subscription/account, applied via infra.yml with
+      manual approval. `nexus-admin principal create --level 2` runs the
+      data_plane module and registers the plane.
+    outputs: [infra/terraform/envs/prod/, services/gateway/cli/admin.py]
+    acceptance:
+      - "terraform -chdir=infra/terraform/envs/prod validate"
+
+  - id: H6.2
+    milestone: H6
     agent: backend
     name: Request taxonomy and weekly review
     adr: [ADR-001]
-    depends_on: [M6.GATE]
+    depends_on: [M3.GATE]
     instructions: |
-      Every principal request gets a taxonomy label (metadata only, control plane):
-      category, task_class, risk class, handled_by (agent|operator|both), time to
-      done, operator minutes. Weekly report ranks request types by frequency and
-      value — this is the Phase 2 backlog source.
+      Every request labeled (metadata only): category, task_class, risk class,
+      handled_by, time to done, operator minutes. Weekly report ranks request
+      types by frequency and value. Starts during demos (synthetic) so the
+      pipeline is proven before partners arrive.
     outputs: [services/gateway/reports/weekly.py]
     acceptance:
       - "uv run pytest services/gateway -q -k weekly_report"
 
-  - id: M7.3
-    milestone: M7
+  - id: H6.3
+    milestone: H6
     agent: architect
     name: Onboarding runbook rehearsal
-    depends_on: [M7.1, M5.GATE]
+    depends_on: [H6.1, H4.GATE]
     instructions: |
-      docs/runbooks/onboard-principal.md: contract checklist (including Tier 4
-      clause state), data plane creation, Keycloak accounts, portal onboarding,
-      operator calibration week (read-only, no outbound), go-live. Rehearse end
-      to end on a synthetic principal in aws-ref and time each step.
+      docs/runbooks/onboard-principal.md: signed contract (with hosted-model
+      clause state), data plane creation, identity accounts, portal onboarding,
+      operator calibration week (read-only, no outbound), go-live. Rehearse end to
+      end on a synthetic principal in prod and time each step.
     outputs: [docs/runbooks/onboard-principal.md]
     acceptance:
       - "test -f docs/runbooks/onboard-principal.md"
 
-  - id: M7.GATE
-    milestone: M7
+  - id: H6.GATE
+    milestone: H6
     agent: architect
-    name: Phase 1 exit criteria check
-    depends_on: [M7.2, M7.3]
+    name: Phase 1 exit criteria
+    depends_on: [H6.2, H6.3]
     instructions: |
-      Check each Phase 1 exit criterion from the ADR document and link its evidence:
-      - Two principals live, isolation suite green (M6.2).
-      - 100% of outbound actions passed AuthorizeAction; audit verify green for all
-        principals (M1.4, M3.4).
-      - Conformance + evals in CI; one model swap demonstrated (M2).
-      - Data plane restore within documented time (M6.4).
-      - Request log sufficient to rank next twenty workflows (M7.2).
-      Write docs/gates/PHASE1-EXIT.md and stop.
+      Link evidence for each Phase 1 exit criterion: two principals live with the
+      isolation suite green; 100% of outbound actions via AuthorizeAction with
+      audit verify green; conformance (and evals, if H5 ran) in CI with one model
+      swap demonstrated; data plane restore within documented time; request log
+      ranks the next twenty workflows. Write docs/gates/PHASE1-EXIT.md, stop.
     outputs: [docs/gates/PHASE1-EXIT.md]
     acceptance:
       - "test -f docs/gates/PHASE1-EXIT.md"
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# OUT OF SCOPE FOR THIS PLAN (separate plans)
+# OUT OF SCOPE FOR THIS PLAN
 # ═══════════════════════════════════════════════════════════════════════════════
 
 out_of_scope:
-  - Rebuilding ardeshir.org as the marketing front door (next plan; links to apps/portal sign-in).
-  - Billing and subscriptions (Stripe or invoicing) — add when the first contract is signed.
+  - Rebuilding ardeshir.org as the marketing front door (separate plan; links to the portal sign-in).
+  - Billing and subscriptions — add when the first contract is signed.
   - Hetzner target, Vault, OPA, NATS, Kubernetes, A2A — Phase 2 triggers per ADR-012.
-  - Any investment, legal or tax advice capability (ADR-008: operational tasks only).
+  - Any investment, legal or tax advice capability (ADR-008).
