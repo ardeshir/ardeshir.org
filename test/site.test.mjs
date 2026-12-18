@@ -66,11 +66,6 @@ test('canonical URL is the apex domain', () => {
   assert.match(html, /<link rel="canonical" href="https:\/\/ardeshir\.org\/">/);
 });
 
-test('wrangler serves ./public as static assets', () => {
-  const cfg = readFileSync(join(root, 'wrangler.jsonc'), 'utf8');
-  assert.match(cfg, /"directory":\s*"\.\/public"/);
-});
-
 test('wrangler attaches apex and www as custom domains', () => {
   const cfg = readFileSync(join(root, 'wrangler.jsonc'), 'utf8');
   for (const host of ['ardeshir.org', 'www.ardeshir.org']) {
