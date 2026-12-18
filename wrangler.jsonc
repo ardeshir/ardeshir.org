@@ -2,13 +2,11 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "ardeshir-org",
   "compatibility_date": "2026-12-01",
-  // www is attached so it resolves; a Cloudflare Redirect Rule (runs before Workers) 301s it to the apex.
+  // ardeshir.org moved to orderinchaos.io for good. A Cloudflare Redirect Rule (runs before Workers)
+  // does the 301; this Worker repeats it as a backup. public/ is kept for history, no longer deployed.
+  "main": "src/worker.js",
   "routes": [
     { "pattern": "ardeshir.org", "custom_domain": true },
     { "pattern": "www.ardeshir.org", "custom_domain": true }
-  ],
-  "assets": {
-    "directory": "./public",
-    "not_found_handling": "404-page"
-  }
+  ]
 }
